@@ -1,0 +1,9 @@
+{
+  "name": "cartoon-3d-video-engine",
+  "private": true,
+  "type": "module",
+  "description": "2.5D/3D cartoon video renderer (Three.js + headless Chrome + ffmpeg)",
+  "dependencies": {
+    "three": "^0.180.0"
+  }
+}

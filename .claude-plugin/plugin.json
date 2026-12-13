@@ -1,0 +1,8 @@
+{
+  "name": "cartoon-3d-video",
+  "version": "1.0.0",
+  "description": "Animated cartoon videos (MP4) with original bold-outline characters in 2.5D/3D worlds: script, voice, lip-sync, captions, music and SFX. Shorts and long-form.",
+  "author": { "name": "Manu" },
+  "license": "MIT",
+  "keywords": ["video", "animation", "cartoon", "shorts", "youtube", "three.js", "skill"]
+}

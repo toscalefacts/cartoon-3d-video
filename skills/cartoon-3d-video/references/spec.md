@@ -1,0 +1,188 @@
+# spec.json reference
+
+One JSON file describes the whole video. Paths are relative to the spec's folder.
+
+## Contents
+1. Top level
+2. Coordinates and depth
+3. Scenes and timing
+4. Layers: characters, props, text, images
+5. Animation: move, enter/exit, idle
+6. Camera and transitions
+7. Captions and audio
+8. Catalogue: characters, poses, expressions, props, environments
+9. Complete example
+
+## 1. Top level
+
+```json
+{
+  "format": "vertical",          // vertical 1080x1920 | horizontal 1920x1080 | square 1080x1080
+  "style": "cartoon",            // cartoon (default) | ink
+  "fps": 30,
+  "audio": { "voice": "audio/voice.wav", "music": "audio/music.wav", "musicVolume": 0.5, "sfx": [] },
+  "captions": true,              // or an object, see §7; omit for none
+  "scenes": [ ... ]
+}
+```
+
+Optional: `width`/`height` (override format), `duration` (defaults to voice length + `tail` 1.2 s), `floor` (ground height, default −2.2 vertical / −3.2 horizontal), `outline` (line colour, cartoon), `font`, `fadeIn`/`fadeOut` (false to disable), `texScale` (texture sharpness, default 1.1), `timeline` (path, defaults to `audio/timeline.json`). Ink style only: `paper`, `boil` (false = no line jitter), `wobble`.
+
+## 2. Coordinates and depth
+
+- Units: at depth `z = 0` the frame is **10 units tall**, centred on (0, 0). Vertical video: x from −2.8 to 2.8. Horizontal: x from −8.9 to 8.9.
+- `y` up. The ground is at `y = FLOOR` (−2.2 vertical, −3.2 horizontal). Characters and "bottom-anchored" props default to standing on it.
+- `z` is depth: negative = further away (smaller, more parallax, more fog/blur), positive = closer to camera. Useful range −10…+3 for action; sets put scenery at −5…−140. The camera is at z ≈ +15.9.
+- In the cartoon style the ground is a real horizontal plane: an object at `z = −8` standing on the ground appears higher on screen and smaller — that's correct perspective, keep `y = FLOOR` (just omit `y`).
+- Keep characters' x within about ±(half-width − 1) at z = 0 so arms aren't cut off; further back you have more room.
+- Draw order follows z (closer on top).
+
+## 3. Scenes and timing
+
+```json
+{ "lines": [3, 5], "bg": "park", "camera": [...], "transition": "wipe", "layers": [ ... ] }
+```
+
+- `lines: [first, last]` — scene starts when narration line `first` starts. Scenes are contiguous: each ends where the next begins; the last one ends at the video end. Alternatives: `start`/`end` in seconds, or `duration`.
+- Times **inside a scene are relative to the scene start** (seconds), or line references resolved for you:
+  `"L4"` = start of line 4 · `"L4.end"` = end of line 4 · `"L4+0.5"` / `"L4.end-0.3"` = with offset.
+  Line refs work in `at`, `until`, `move[].t`, `poses[].t`, `exprs[].t`, `camera[].t`, `shake[].t`, `talk` windows and `audio.sfx[].t` (there they are absolute).
+- `bg`: environment name (string) or `{ "set": "park", "hide": ["bench"], "overrides": { "tree": { "color": "#c86" } }, "sky": {...}, "ground": {...}, "fog": false }`.
+  - `sky`: `{ "top": "#6d9fd6", "horizon": "#d3e6f1", "clouds": 3 }` or `{ "color": "#..." }` for a flat backdrop.
+  - `ground`: `{ "type": "dirt|grass|sand|snow|wood|tiles|road|stone|plain", "color": "#...", "tile": 7 }`.
+  - `fog`: false, or `{ "near": 28, "far": 260, "color": "#..." }`.
+
+## 4. Layers
+
+Every layer accepts: `id`, `x`, `y`, `z`, `scale`, `rot` (degrees, + = counter-clockwise), `opacity`, `flip`, `at`, `until`, `enter`, `exit`, `enterDur`, `exitDur`, `idle`, `move`, `shadow` (false to disable cast shadow), `blur` (number or false; depth blur in cartoon style).
+
+### Character
+```json
+{ "preset": "leo", "x": -1, "z": 0, "face": "right",
+  "pose": "explain", "expr": "happy", "talk": true,
+  "poses": [{ "t": 0, "pose": "think" }, { "t": "L5", "pose": "cheer" }],
+  "exprs": [{ "t": 0, "expr": "worried" }, { "t": "L5", "expr": "happy" }],
+  "look": { "shirt": "#2f7f6f", "hair": "cap", "hairColor": "#b33a2e" } }
+```
+- `face`: `right` (default) | `left` | `auto` (faces the walking direction; `faceIdle` when still).
+- `talk`: `true` (mouth follows the voice during the whole scene) or windows: `["L2", "L4"]` or `[[0.5, 2.1]]`. Use windows when two characters alternate lines.
+- Walking happens automatically when the character moves along `move` (or with pose `walk`/`run`). Fast moves (> 4 units/s) run.
+- `sweat: true` adds a sweat drop (cartoon style).
+- `look` overrides preset fields: `build` (normal|tall|stout|kid), `shirt`, `legs`, `shoes`, `skin`, `hair`, `hairColor`, `accessory` (tie|glasses|scarf), `accColor`, `belt` (colour), `mustache`, `beard`.
+
+### Prop
+```json
+{ "kind": "lightbulb", "x": 0.6, "y": 3.2, "z": 0.4, "at": "L3+0.5", "enter": "pop", "idle": "float" }
+```
+Props take extra options listed in the catalogue (e.g. `color`, `text`, `values`, `w`, `h`). Bottom-anchored props stand on the ground by default; centre-anchored props (icons, clouds, bubbles) are placed by their centre.
+
+### Text
+```json
+{ "text": "Day 1", "size": 0.5, "box": "banner", "bg": "#c8503e", "x": 0, "y": 3.9, "maxWidth": 5.4, "reveal": "words" }
+```
+- `box`: `none` (cartoon: white with outline) | `label` | `banner` | `marker`. `bg` colours the box; `color` the text.
+- `reveal`: `words` (cartoon: each word pops in) | `type` | none; `revealDur` seconds. `maxWidth` in units, `align`.
+- Titles are pinned to the screen (camera moves don't crop them; `z` is ignored; `"screen": false` puts a text in the 3D world, e.g. a sign). Keep them inside the frame: `maxWidth` ≈ 5.4 vertical / 10 horizontal, `size` 0.38–0.6.
+- Cartoon style defaults: titles appear 0.15 s into the scene with a squash-and-stretch `bounce`, boxed ones gently `breathe`, label/banner boxes cast a soft shadow, and every title pops out 0.35 s before its scene ends. `"stay": true` keeps it to the cut; `at`/`until`/`enter`/`exit`/`idle` override any of this.
+
+### Image
+```json
+{ "src": "assets/logo.png", "h": 2, "x": 0, "y": 1, "anchor": "center", "frame": true }
+```
+User-supplied pictures only.
+
+## 5. Animation
+
+- `move`: keyframes of `x`, `y`, `z`, `scale`, `rot`, `opacity`: `[{ "t": 0, "x": -4 }, { "t": "L2.end", "x": 1, "ease": "linear" }]`. Ease belongs to the key it arrives at: `linear | in | out | inOut (default) | back | elastic | bounce | step`.
+- `enter` / `exit`: `pop | bounce | fade | drop | rise | slide-left | slide-right | grow | spin | none`. `pop` and `bounce` squash and stretch (bounce adds a wobble; it is the title default). A layer with `at > 0` pops in by default; with `until` it pops out.
+- `idle` loops: `float | bob | sway | spin | pulse | drift | shake | breathe`.
+- Characters act on their own: a sway and a slight bounce while they speak, a squash-and-stretch take when the expression changes (bigger for `surprised`), a settle on pose changes, blinking and eye darts. Use these by changing `exprs`/`poses` on the beats of the script.
+
+## 6. Camera and transitions
+
+```json
+"camera": [ { "t": 0, "zoom": 1, "x": 0, "y": 0, "yaw": -4 },
+            { "t": "L7", "zoom": 1.4, "x": 0.8, "y": 0.8, "ease": "back" },
+            { "t": "end", "zoom": 1.45 } ],
+"shake": [ { "t": "L7", "dur": 0.4, "amp": 0.1 } ],
+"punch": [ "L3", { "t": "L5+0.2", "amt": 0.12 } ]
+```
+- `punch`: a quick zoom bump (default +8 %) on a beat, then it settles. Pair it with a sound effect. Use on key words, 1–3 per scene at most.
+- The cartoon camera has a subtle handheld drift; top-level `"handheld": false` turns it off, a number scales it (default 1).
+- `zoom` > 1 dollies in (1.3–1.6 = close-up on a character at z 0; aim `x`/`y` at the face, about `FLOOR + 4`).
+- `yaw` orbits left/right in degrees (±3–10 shows parallax nicely), `pitch` looks from above/below, `roll` tilts, `height` raises the camera without changing the target.
+- Shorthand: `{ "from": {...}, "to": {...}, "ease": "inOut" }`. No camera = gentle automatic push-in with a slight orbit.
+- `transition` on a scene (into it): `cut` (default) | `fade` | `slide` (coloured panel; `color`) | `iris` | `wipe` (brush). `{ "type": "slide", "color": "#e2aa3c", "dur": 0.6 }`.
+
+## 7. Captions and audio
+
+- `"captions": true` → the narration lines from `audio/timeline.json`, split into chunks; each chunk pops in, and the word being said is highlighted and slightly enlarged (bold style has a soft drop shadow).
+- Object form: `{ "style": "bold|label|plain", "maxWords": 4, "size": 0.52, "y": -3.4, "highlight": "#ffd23f", "items": [{ "start": 0, "end": 2, "text": "..." }] }`. `"enabled": false` removes them.
+- `audio.voice`: narration (drives lip-sync). `audio.music`: background track; `musicVolume` 0.5 ≈ half the voice level (default), music ducks automatically under the voice (`"duck": false` to disable). `audio.sfx`: `[{ "t": "L3+0.6", "name": "ding", "volume": 0.55 }]`, names: `pop whoosh ding click thud boing rise sparkle tick cash`. Final mix is loudness-normalised to −14 LUFS.
+
+## 8. Catalogue
+
+### Characters (cartoon style; the ink style has its own versions of the first ten)
+| preset | look |
+|---|---|
+| leo | mustard shirt, dark tuft of hair |
+| mara | teal shirt, brown bun |
+| nora | tall, red shirt, long black hair |
+| boss | stout, navy suit, tie, bald, moustache |
+| kid | small, red shirt, spiky hair |
+| abuela | purple, grey bun, glasses |
+| sam | tall, green, red cap |
+| profe | stout, white shirt, grey curly hair, glasses, beard |
+| sargento | olive uniform, peaked cap, belt, moustache |
+| explorer | khaki, safari hat, belt |
+| chef | white, chef's hat, moustache |
+| dani | blue shirt, curly hair, mustard scarf |
+| zoe | small, pink, long orange hair |
+| king | stout, crimson, crown, beard, gold belt |
+| knight | grey armour tunic, helmet |
+| astronaut | white suit, glass bubble helmet |
+
+Hair/hat values: `tuft spiky bun long curly cap peaked safari beanie tophat chef crown helmet bald`.
+
+### Poses
+`idle wave point pointup cheer think facepalm shrug hips present explain hold sad scared walk run`
+
+### Expressions
+`neutral happy sad surprised angry worried smug`
+
+### Props
+- Nature: `tree` (color, seed) · `pine` · `bush` · `flower` · `rock` · `cactus` · `acacia` · `hills` (w, h, amp, color) · `mountain` · `mesa` (w, h, color) · `cloud` (w) · `sun` · `moon` · `star` · `sparkle` · `planet` · `water` (w, h)
+- Buildings & places: `house` (color, roof, door) · `barn` · `tent` · `building` (w, h, color) · `skyline` · `streetlamp` · `fence` (w, h, color) · `wall` (w, h, color) · `window` · `door` · `frame` · `sign` (text, color)
+- Landmarks & space: `greatwall` (w, h, color) · `watchtower` · `earth` (r, `night: true` = city lights; centred) · `station` (space station; centred)
+- Furniture & objects: `desk` · `table` · `chair` · `bench` · `sofa` · `lamp` · `plant` · `crate` · `car` (color) · `rocket` · `laptop` · `phone` · `book` · `document` · `cup` · `gift` · `trophy` · `flag` · `globe` · `magnifier`
+- Ideas & icons: `lightbulb` (on) · `coin` (symbol) · `moneybag` (symbol) · `heart` · `arrow` (length, color; use `rot`) · `chart` (values[], colors[]; bars grow in) · `linechart` (values[]) · `clock` (speed) · `gear` (speed) · `question` · `exclaim` · `check` · `cross` · `zzz`
+- Speech: `bubble` (text, tail: left|right|none, thought: true, size, maxWidth)
+- Ground strips for the ink style: `ground`, `floor`, `road`, `wash`
+
+### Environments (`bg`)
+Cartoon: `outback desert park forest farm city beach snow mountains night office room classroom studio greatwall space`.
+Ink: `blank park city office room night space mountains beach`.
+
+Interiors (`office room classroom`) have a back wall at z = −8: keep action between z −6 and +2. `studio` is a plain backdrop for title cards and diagrams. `greatwall`: the wall winding over green hills with towers. `space`: dark starry sky, no ground; add `earth` with a large `r` and a very negative `y` for a planet horizon, or a small one as a globe.
+
+## 9. Complete example (vertical short, two scenes)
+
+```json
+{
+  "format": "vertical",
+  "audio": { "voice": "audio/voice.wav", "music": "audio/music.wav", "sfx": [{ "t": "L1+0.5", "name": "ding" }] },
+  "captions": true,
+  "scenes": [
+    { "lines": [0, 0], "bg": "outback",
+      "camera": [{ "t": 0, "zoom": 1, "yaw": -6 }, { "t": "end", "zoom": 1.12, "yaw": 2 }],
+      "layers": [
+        { "preset": "sargento", "x": -1.3, "pose": "hips", "talk": true },
+        { "preset": "explorer", "x": 1.4, "z": -2.5, "face": "left", "pose": "think", "expr": "worried" } ] },
+    { "lines": [1, 2], "bg": "park", "transition": { "type": "slide", "color": "#3f8f8a" },
+      "layers": [
+        { "preset": "leo", "face": "auto", "move": [{ "t": 0, "x": -4, "z": -3 }, { "t": "L1.end", "x": 0.6, "z": 0.3, "ease": "linear" }],
+          "poses": [{ "t": "L2", "pose": "cheer" }], "exprs": [{ "t": "L2", "expr": "happy" }] },
+        { "kind": "lightbulb", "x": 0.7, "y": 3.4, "z": 0.4, "at": "L2+0.3", "idle": "float" } ] }
+  ]
+}
+```

@@ -1,0 +1,10 @@
+node_modules/
+.deps/
+.browser/
+out/
+*.log
+.DS_Store
+__pycache__/
+examples/*/audio/*.wav
+examples/*/audio/lines/
+examples/*/audio/sfx/
