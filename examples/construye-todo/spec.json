@@ -1,0 +1,2332 @@
+{
+ "format": "vertical",
+ "style": "cartoon",
+ "duration": 33,
+ "audio": {
+  "music": "audio/music.wav"
+ },
+ "models": {
+  "torre": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "mat": "stone",
+     "r": 2.2,
+     "r2": 2.0,
+     "h": 8
+    },
+    {
+     "shape": "cylinder",
+     "mat": "ashlar",
+     "r": 2.0,
+     "r2": 2.45,
+     "h": 0.6,
+     "pos": [
+      0,
+      7.6,
+      0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "mat": "stone",
+     "r": 2.45,
+     "h": 0.7,
+     "pos": [
+      0,
+      8.2,
+      0
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "ashlar",
+     "size": [
+      0.55,
+      0.7,
+      0.4
+     ],
+     "pos": [
+      0,
+      8.9,
+      0
+     ],
+     "around": {
+      "n": 11,
+      "r": 2.25
+     }
+    },
+    {
+     "shape": "cylinder",
+     "mat": "stone",
+     "r": 1.5,
+     "h": 1.6,
+     "pos": [
+      0,
+      8.8,
+      0
+     ]
+    },
+    {
+     "shape": "roof",
+     "type": "cone",
+     "r": 1.6,
+     "h": 3.4,
+     "mat": "slate",
+     "color": "#7a4a5a",
+     "pos": [
+      0,
+      10.4,
+      0
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "matte",
+     "color": "#1c1a1c",
+     "size": [
+      0.25,
+      1.1,
+      0.1
+     ],
+     "pos": [
+      0,
+      4.6,
+      2.1
+     ]
+    },
+    {
+     "shape": "flag",
+     "size": [
+      1.3,
+      0.8
+     ],
+     "colors": [
+      "#c8443c",
+      "#f2c14e"
+     ],
+     "pos": [
+      0,
+      13.4,
+      0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "mat": "wood",
+     "r": 0.04,
+     "h": 1.1,
+     "pos": [
+      0,
+      13.3,
+      0
+     ]
+    }
+   ]
+  },
+  "castillo": {
+   "parts": [
+    {
+     "model": "torre",
+     "pos": [
+      -11,
+      0,
+      0
+     ]
+    },
+    {
+     "model": "torre",
+     "pos": [
+      11,
+      0,
+      0
+     ]
+    },
+    {
+     "parts": [
+      {
+       "shape": "wall",
+       "mat": "stone",
+       "w": 7,
+       "h": 5.2,
+       "t": 1.2
+      },
+      {
+       "shape": "box",
+       "mat": "ashlar",
+       "size": [
+        0.8,
+        0.7,
+        0.4
+       ],
+       "pos": [
+        -3,
+        5.2,
+        -0.2
+       ],
+       "repeat": {
+        "n": 6,
+        "step": [
+         1.2,
+         0,
+         0
+        ]
+       }
+      }
+     ],
+     "pos": [
+      -6.2,
+      0,
+      0
+     ]
+    },
+    {
+     "parts": [
+      {
+       "shape": "wall",
+       "mat": "stone",
+       "w": 7,
+       "h": 5.2,
+       "t": 1.2
+      },
+      {
+       "shape": "box",
+       "mat": "ashlar",
+       "size": [
+        0.8,
+        0.7,
+        0.4
+       ],
+       "pos": [
+        -3,
+        5.2,
+        -0.2
+       ],
+       "repeat": {
+        "n": 6,
+        "step": [
+         1.2,
+         0,
+         0
+        ]
+       }
+      }
+     ],
+     "pos": [
+      6.2,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "house",
+     "w": 6,
+     "d": 4,
+     "h": 7,
+     "wall": "stone",
+     "pos": [
+      0,
+      0,
+      -0.4
+     ],
+     "roof": {
+      "type": "flat",
+      "mat": "stone",
+      "edge": "ashlar"
+     },
+     "front": [
+      {
+       "type": "door",
+       "w": 2.8,
+       "h": 4,
+       "arch": true,
+       "color": "#6b4a30"
+      },
+      {
+       "type": "window",
+       "x": -1.9,
+       "y": 4.9,
+       "w": 0.6,
+       "h": 1.1,
+       "arch": true
+      },
+      {
+       "type": "window",
+       "x": 1.9,
+       "y": 4.9,
+       "w": 0.6,
+       "h": 1.1,
+       "arch": true
+      }
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "ashlar",
+     "size": [
+      0.7,
+      0.8,
+      0.4
+     ],
+     "pos": [
+      -2.6,
+      7.5,
+      1.6
+     ],
+     "repeat": {
+      "n": 5,
+      "step": [
+       1.3,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "model": "torre",
+     "pos": [
+      -5,
+      2,
+      -9
+     ],
+     "scale": 1.25
+    },
+    {
+     "model": "torre",
+     "pos": [
+      6,
+      1,
+      -10
+     ],
+     "scale": 1.15
+    }
+   ]
+  },
+  "velero": {
+   "parts": [
+    {
+     "shape": "hull",
+     "size": [
+      7,
+      1.5,
+      2.3
+     ],
+     "color": "#f0ebe0",
+     "mat": "paint"
+    },
+    {
+     "shape": "box",
+     "mat": "paint",
+     "color": "#e7dcc6",
+     "size": [
+      2,
+      0.7,
+      1.2
+     ],
+     "pos": [
+      0.4,
+      0.75,
+      0
+     ],
+     "round": 0.12
+    },
+    {
+     "shape": "cylinder",
+     "mat": "wood",
+     "r": 0.08,
+     "r2": 0.05,
+     "h": 7.6,
+     "pos": [
+      0.6,
+      0.6,
+      0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "mat": "wood",
+     "r": 0.05,
+     "h": 3.4,
+     "pos": [
+      0.6,
+      1.75,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "shape": "extrude",
+     "mat": "fabric",
+     "color": "#f7f2e6",
+     "points": [
+      [
+       0.45,
+       1.95
+      ],
+      [
+       -2.7,
+       1.95
+      ],
+      [
+       -1.5,
+       4.2
+      ],
+      [
+       0.45,
+       7.9
+      ]
+     ],
+     "depth": 0.04
+    },
+    {
+     "shape": "extrude",
+     "mat": "fabric",
+     "color": "#d8574a",
+     "points": [
+      [
+       0.8,
+       1.9
+      ],
+      [
+       3.2,
+       2.0
+      ],
+      [
+       0.8,
+       7.2
+      ]
+     ],
+     "depth": 0.04
+    }
+   ]
+  },
+  "cohete": {
+   "parts": [
+    {
+     "shape": "lathe",
+     "mat": "gloss",
+     "color": "#eef0f2",
+     "profile": [
+      [
+       0.75,
+       0.9
+      ],
+      [
+       1.05,
+       2.4
+      ],
+      [
+       1.1,
+       4.2
+      ],
+      [
+       0.8,
+       6
+      ],
+      [
+       0.28,
+       7.3
+      ],
+      [
+       0,
+       7.8
+      ]
+     ]
+    },
+    {
+     "shape": "lathe",
+     "mat": "gloss",
+     "color": "#d1453b",
+     "profile": [
+      [
+       0.62,
+       6.45
+      ],
+      [
+       0.3,
+       7.32
+      ],
+      [
+       0.02,
+       7.86
+      ]
+     ]
+    },
+    {
+     "shape": "lathe",
+     "mat": "metal",
+     "color": "#5a5f66",
+     "profile": [
+      [
+       0.75,
+       0.35
+      ],
+      [
+       0.55,
+       0.7
+      ],
+      [
+       0.6,
+       1.0
+      ]
+     ],
+     "smooth": false
+    },
+    {
+     "shape": "extrude",
+     "mat": "gloss",
+     "color": "#d1453b",
+     "points": [
+      [
+       0.8,
+       1.1
+      ],
+      [
+       1.9,
+       0
+      ],
+      [
+       1.9,
+       0.9
+      ],
+      [
+       1.0,
+       2.9
+      ]
+     ],
+     "depth": 0.12,
+     "bevel": 0.03,
+     "around": {
+      "n": 4,
+      "r": 0
+     }
+    },
+    {
+     "shape": "ring",
+     "mat": "metal",
+     "r": 0.38,
+     "tube": 0.07,
+     "pos": [
+      0,
+      4.0,
+      1.03
+     ]
+    },
+    {
+     "shape": "ball",
+     "mat": "gloss",
+     "color": "#4aa3c8",
+     "size": [
+      0.74,
+      0.74,
+      0.2
+     ],
+     "pos": [
+      0,
+      4.45,
+      1.03
+     ]
+    }
+   ]
+  },
+  "molino": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "mat": "plaster",
+     "color": "#f6f1e4",
+     "r": 2.6,
+     "r2": 2.1,
+     "h": 5.4
+    },
+    {
+     "shape": "cylinder",
+     "mat": "stone",
+     "r": 2.72,
+     "h": 0.5
+    },
+    {
+     "shape": "roof",
+     "type": "cone",
+     "r": 2.1,
+     "h": 2.2,
+     "mat": "shingle",
+     "pos": [
+      0,
+      5.4,
+      0
+     ],
+     "tip": false
+    },
+    {
+     "shape": "wall",
+     "mat": "plaster",
+     "color": "#f6f1e4",
+     "w": 1.6,
+     "h": 2.6,
+     "t": 0.6,
+     "pos": [
+      0,
+      0,
+      2.75
+     ],
+     "openings": [
+      {
+       "type": "door",
+       "color": "#2f5f8a",
+       "w": 1,
+       "h": 2.1
+      }
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "gloss",
+     "color": "#27333c",
+     "size": [
+      0.5,
+      0.6,
+      0.1
+     ],
+     "pos": [
+      0,
+      3.7,
+      2.2
+     ]
+    },
+    {
+     "pos": [
+      0,
+      5.5,
+      2.6
+     ],
+     "spin": [
+      0,
+      0,
+      34
+     ],
+     "parts": [
+      {
+       "shape": "cylinder",
+       "mat": "wood",
+       "r": 0.16,
+       "h": 1.4,
+       "rot": [
+        90,
+        0,
+        0
+       ],
+       "pos": [
+        0,
+        0,
+        -1.2
+       ]
+      },
+      {
+       "rot": [
+        0,
+        0,
+        20
+       ],
+       "parts": [
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          0.12,
+          4.6,
+          0.1
+         ]
+        },
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          1.1,
+          0.05,
+          0.05
+         ],
+         "pos": [
+          0.5,
+          1.0,
+          0
+         ],
+         "repeat": {
+          "n": 9,
+          "step": [
+           0,
+           0.43,
+           0
+          ]
+         }
+        },
+        {
+         "shape": "box",
+         "mat": "fabric",
+         "color": "#efe6d0",
+         "size": [
+          0.95,
+          3.5,
+          0.02
+         ],
+         "pos": [
+          0.52,
+          1.0,
+          -0.04
+         ]
+        }
+       ]
+      },
+      {
+       "rot": [
+        0,
+        0,
+        110
+       ],
+       "parts": [
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          0.12,
+          4.6,
+          0.1
+         ]
+        },
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          1.1,
+          0.05,
+          0.05
+         ],
+         "pos": [
+          0.5,
+          1.0,
+          0
+         ],
+         "repeat": {
+          "n": 9,
+          "step": [
+           0,
+           0.43,
+           0
+          ]
+         }
+        },
+        {
+         "shape": "box",
+         "mat": "fabric",
+         "color": "#efe6d0",
+         "size": [
+          0.95,
+          3.5,
+          0.02
+         ],
+         "pos": [
+          0.52,
+          1.0,
+          -0.04
+         ]
+        }
+       ]
+      },
+      {
+       "rot": [
+        0,
+        0,
+        200
+       ],
+       "parts": [
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          0.12,
+          4.6,
+          0.1
+         ]
+        },
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          1.1,
+          0.05,
+          0.05
+         ],
+         "pos": [
+          0.5,
+          1.0,
+          0
+         ],
+         "repeat": {
+          "n": 9,
+          "step": [
+           0,
+           0.43,
+           0
+          ]
+         }
+        },
+        {
+         "shape": "box",
+         "mat": "fabric",
+         "color": "#efe6d0",
+         "size": [
+          0.95,
+          3.5,
+          0.02
+         ],
+         "pos": [
+          0.52,
+          1.0,
+          -0.04
+         ]
+        }
+       ]
+      },
+      {
+       "rot": [
+        0,
+        0,
+        290
+       ],
+       "parts": [
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          0.12,
+          4.6,
+          0.1
+         ]
+        },
+        {
+         "shape": "box",
+         "mat": "wood",
+         "size": [
+          1.1,
+          0.05,
+          0.05
+         ],
+         "pos": [
+          0.5,
+          1.0,
+          0
+         ],
+         "repeat": {
+          "n": 9,
+          "step": [
+           0,
+           0.43,
+           0
+          ]
+         }
+        },
+        {
+         "shape": "box",
+         "mat": "fabric",
+         "color": "#efe6d0",
+         "size": [
+          0.95,
+          3.5,
+          0.02
+         ],
+         "pos": [
+          0.52,
+          1.0,
+          -0.04
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "consola": {
+   "parts": [
+    {
+     "shape": "extrude",
+     "mat": "panels",
+     "color": "#aeb8c4",
+     "points": [
+      [
+       -0.5,
+       0
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       0.5,
+       0.8
+      ],
+      [
+       0.15,
+       1.05
+      ],
+      [
+       -0.5,
+       1.05
+      ]
+     ],
+     "depth": 4.6,
+     "bevel": 0.03,
+     "ry": -90
+    },
+    {
+     "shape": "box",
+     "mat": "glow",
+     "color": "#43c7e8",
+     "size": [
+      1,
+      0.02,
+      0.28
+     ],
+     "pos": [
+      -1.5,
+      0.95,
+      0.33
+     ],
+     "rot": [
+      36,
+      0,
+      0
+     ],
+     "repeat": {
+      "n": 3,
+      "step": [
+       1.5,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "shape": "ball",
+     "mat": "glow",
+     "color": "#ff7a4a",
+     "r": 0.04,
+     "pos": [
+      -2,
+      0.83,
+      0.49
+     ],
+     "repeat": {
+      "n": 12,
+      "step": [
+       0.36,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "shape": "cylinder",
+     "mat": "glow",
+     "color": "#2f9fe0",
+     "r": 0.5,
+     "h": 0.05,
+     "pos": [
+      0,
+      1.08,
+      -0.2
+     ]
+    },
+    {
+     "shape": "ball",
+     "mat": "crystal",
+     "r": 0.42,
+     "pos": [
+      0,
+      1.75,
+      -0.2
+     ],
+     "spin": [
+      0,
+      40,
+      0
+     ],
+     "bob": {
+      "amp": 0.05
+     }
+    },
+    {
+     "shape": "ring",
+     "mat": "glow",
+     "color": "#8fe3ff",
+     "r": 0.58,
+     "tube": 0.015,
+     "pos": [
+      0,
+      1.16,
+      -0.2
+     ],
+     "spin": [
+      0,
+      70,
+      0
+     ]
+    }
+   ]
+  },
+  "tren": {
+   "parts": [
+    {
+     "shape": "box",
+     "mat": "paint",
+     "color": "#23262b",
+     "size": [
+      6.2,
+      0.35,
+      1.5
+     ],
+     "pos": [
+      0,
+      0.75,
+      0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "mat": "gloss",
+     "color": "#1f5a45",
+     "r": 0.75,
+     "h": 3.6,
+     "rot": [
+      0,
+      0,
+      -90
+     ],
+     "pos": [
+      -0.9,
+      1.85,
+      0
+     ]
+    },
+    {
+     "shape": "ring",
+     "mat": "gold",
+     "r": 0.74,
+     "tube": 0.04,
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "pos": [
+      -0.4,
+      1.07,
+      0
+     ],
+     "repeat": {
+      "n": 4,
+      "step": [
+       0.95,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "shape": "cylinder",
+     "mat": "paint",
+     "color": "#23262b",
+     "r": 0.2,
+     "r2": 0.3,
+     "h": 1.0,
+     "pos": [
+      2.1,
+      2.5,
+      0
+     ]
+    },
+    {
+     "shape": "smoke",
+     "pos": [
+      2.1,
+      3.6,
+      0
+     ],
+     "wind": -1.6,
+     "r": 0.4
+    },
+    {
+     "shape": "ball",
+     "mat": "gold",
+     "r": 0.3,
+     "pos": [
+      0.6,
+      2.6,
+      0
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "gloss",
+     "color": "#b5382e",
+     "size": [
+      1.9,
+      2.0,
+      1.7
+     ],
+     "pos": [
+      -2,
+      1.1,
+      0
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "gloss",
+     "color": "#27333c",
+     "size": [
+      0.8,
+      0.75,
+      1.74
+     ],
+     "pos": [
+      -2,
+      2.15,
+      0
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "paint",
+     "color": "#23262b",
+     "size": [
+      2.3,
+      0.12,
+      2.0
+     ],
+     "pos": [
+      -2,
+      3.1,
+      0
+     ]
+    },
+    {
+     "shape": "ball",
+     "mat": "glow",
+     "color": "#ffe9b0",
+     "r": 0.16,
+     "pos": [
+      2.75,
+      2.2,
+      0
+     ]
+    },
+    {
+     "parts": [
+      {
+       "shape": "wheel",
+       "mat": "paint",
+       "color": "#b5382e",
+       "r": 0.55,
+       "w": 0.14,
+       "spokes": 10,
+       "spin": [
+        0,
+        0,
+        -200
+       ],
+       "pos": [
+        0,
+        0.55,
+        0.8
+       ]
+      }
+     ],
+     "pos": [
+      -2.3,
+      0,
+      0
+     ],
+     "repeat": {
+      "n": 4,
+      "step": [
+       1.45,
+       0,
+       0
+      ]
+     },
+     "mirror": "z"
+    }
+   ]
+  },
+  "casa": {
+   "parts": [
+    {
+     "shape": "house",
+     "w": 8,
+     "d": 6,
+     "h": 3.1,
+     "wall": "stone",
+     "roof": {
+      "mat": "slate",
+      "pitch": 43
+     },
+     "front": [
+      {
+       "type": "door",
+       "x": 0.3,
+       "color": "#2f5d54",
+       "arch": true,
+       "w": 1.15,
+       "h": 2.3
+      },
+      {
+       "type": "window",
+       "x": -2.4,
+       "shutters": "#2f5d54",
+       "flowers": true
+      },
+      {
+       "type": "window",
+       "x": 2.6,
+       "shutters": "#2f5d54",
+       "flowers": true
+      }
+     ],
+     "right": [
+      {
+       "type": "window",
+       "x": 0,
+       "shutters": "#2f5d54"
+      },
+      {
+       "type": "window",
+       "x": 0,
+       "y": 3.7,
+       "w": 0.7,
+       "h": 0.8
+      }
+     ],
+     "left": [
+      {
+       "type": "window",
+       "x": 0
+      }
+     ],
+     "chimney": {
+      "x": -2.9
+     },
+     "lamp": true
+    },
+    {
+     "shape": "box",
+     "mat": "cobble",
+     "size": [
+      2.2,
+      0.06,
+      3.2
+     ],
+     "pos": [
+      0.3,
+      0,
+      4.7
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "planks",
+     "color": "#8a6546",
+     "size": [
+      1.5,
+      0.07,
+      0.36
+     ],
+     "pos": [
+      2.6,
+      0.42,
+      3.5
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "wood",
+     "size": [
+      0.1,
+      0.42,
+      0.3
+     ],
+     "pos": [
+      2.05,
+      0,
+      3.5
+     ]
+    },
+    {
+     "shape": "box",
+     "mat": "wood",
+     "size": [
+      0.1,
+      0.42,
+      0.3
+     ],
+     "pos": [
+      3.15,
+      0,
+      3.5
+     ]
+    },
+    {
+     "shape": "lathe",
+     "mat": "matte",
+     "color": "#b5603f",
+     "profile": [
+      [
+       0,
+       0
+      ],
+      [
+       0.16,
+       0
+      ],
+      [
+       0.24,
+       0.2
+      ],
+      [
+       0.25,
+       0.36
+      ],
+      [
+       0.21,
+       0.36
+      ],
+      [
+       0.2,
+       0.3
+      ],
+      [
+       0,
+       0.3
+      ]
+     ],
+     "pos": [
+      1.35,
+      0,
+      3.5
+     ]
+    },
+    {
+     "shape": "flowers",
+     "size": [
+      0.36,
+      0.1,
+      0.36
+     ],
+     "n": 26,
+     "pos": [
+      1.35,
+      0.34,
+      3.5
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "mat": "log",
+     "color": "#8d6a4a",
+     "r": 0.09,
+     "h": 0.9,
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "pos": [
+      4.28,
+      0.1,
+      -1.6
+     ],
+     "repeat": {
+      "n": 8,
+      "step": [
+       0,
+       0,
+       0.2
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "scenes": [
+  {
+   "start": 0,
+   "end": 3,
+   "bg": {
+    "world": "countryside",
+    "seed": 7,
+    "fence": false,
+    "sun": {
+     "az": -32,
+     "el": 36
+    },
+    "sky": {
+     "cover": 0.3
+    }
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      13.52,
+      2.35,
+      22.36
+     ],
+     "look": [
+      -7.54,
+      4.3,
+      -33.8
+     ],
+     "fov": 45
+    },
+    {
+     "t": 4,
+     "pos": [
+      12.48,
+      2.35,
+      19.76
+     ],
+     "look": [
+      -7.54,
+      4.3,
+      -33.8
+     ],
+     "fov": 47
+    }
+   ],
+   "layers": [
+    {
+     "model": "casa",
+     "x": -9.36,
+     "z": -33.8,
+     "ry": 20
+    },
+    {
+     "preset": "dani",
+     "x": 2.34,
+     "z": -6.24,
+     "pose": "wave",
+     "expr": "happy"
+    },
+    {
+     "model": "animal",
+     "type": "dog",
+     "x": 6.76,
+     "z": -7.28,
+     "ry": -140
+    },
+    {
+     "text": "Casa de pueblo",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 3,
+   "end": 6,
+   "bg": {
+    "world": "countryside",
+    "seed": 9,
+    "fence": false,
+    "sun": {
+     "az": -30,
+     "el": 34
+    }
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      1.04,
+      2.22,
+      23.4
+     ],
+     "look": [
+      0.0,
+      2.74,
+      -23.4
+     ],
+     "fov": 46
+    }
+   ],
+   "layers": [
+    {
+     "model": "house",
+     "x": -4.16,
+     "z": -31.2,
+     "ry": 8,
+     "w": 6,
+     "d": 5,
+     "h": 2.8,
+     "wall": "brick",
+     "roof": {
+      "mat": "tile"
+     },
+     "chimney": true,
+     "front": [
+      {
+       "type": "door",
+       "x": 0.6,
+       "color": "#2d5a86",
+       "open": [
+        {
+         "t": 0.5,
+         "a": 0
+        },
+        {
+         "t": 1.6,
+         "a": 80
+        }
+       ]
+      },
+      {
+       "type": "window",
+       "x": -1.6
+      }
+     ]
+    },
+    {
+     "model": "animal",
+     "type": "horse",
+     "z": -10.4,
+     "move": [
+      {
+       "t": 0,
+       "x": -7.8
+      },
+      {
+       "t": 4,
+       "x": 7.8,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "model": "animal",
+     "type": "dog",
+     "z": 1.56,
+     "move": [
+      {
+       "t": 0,
+       "x": -3.9
+      },
+      {
+       "t": 4,
+       "x": 6.24,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "model": "animal",
+     "type": "rooster",
+     "z": 5.72,
+     "move": [
+      {
+       "t": 0,
+       "x": -2.6
+      },
+      {
+       "t": 4,
+       "x": 2.08,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "model": "animal",
+     "type": "crow",
+     "flying": true,
+     "y": 8.58,
+     "z": -7.8,
+     "move": [
+      {
+       "t": 0,
+       "x": -7.8
+      },
+      {
+       "t": 4,
+       "x": 10.4
+      }
+     ]
+    },
+    {
+     "preset": "leo",
+     "x": 4.16,
+     "z": -5.2,
+     "move": [
+      {
+       "t": 0,
+       "x": 4.16
+      },
+      {
+       "t": 4,
+       "x": -3.9,
+       "ease": "linear"
+      }
+     ],
+     "face": "auto"
+    },
+    {
+     "text": "Animales",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 6,
+   "end": 9,
+   "bg": {
+    "world": "countryside",
+    "seed": 9,
+    "fence": false,
+    "sun": {
+     "az": -30,
+     "el": 34
+    }
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      2.6,
+      2.74,
+      23.4
+     ],
+     "look": [
+      0.0,
+      3.0,
+      -20.8
+     ],
+     "fov": 46
+    }
+   ],
+   "layers": [
+    {
+     "model": "tren",
+     "z": -18.2,
+     "move": [
+      {
+       "t": 0,
+       "x": -7.8
+      },
+      {
+       "t": 3,
+       "x": 3.9,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "model": "animal",
+     "x": 3.64,
+     "z": 2.08,
+     "type": "cow",
+     "ry": 200
+    },
+    {
+     "model": "animal",
+     "x": -2.6,
+     "z": 3.12,
+     "type": "pig",
+     "ry": -25
+    },
+    {
+     "text": "Tren",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 9,
+   "end": 12,
+   "bg": {
+    "world": "custom",
+    "seed": 5,
+    "mountains": 0.5,
+    "relief": 0.8,
+    "path": true,
+    "rocks": 20,
+    "flowers": true,
+    "treeCount": 90,
+    "treeKind": "pine",
+    "sun": {
+     "az": -35,
+     "el": 34
+    }
+   },
+   "light": "gold",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      7.8,
+      2.48,
+      26.0
+     ],
+     "look": [
+      0.0,
+      14.7,
+      -88.4
+     ],
+     "fov": 50
+    },
+    {
+     "t": "end",
+     "pos": [
+      7.8,
+      2.48,
+      26.0
+     ],
+     "look": [
+      0.0,
+      14.7,
+      -88.4
+     ],
+     "fov": 50
+    }
+   ],
+   "layers": [
+    {
+     "model": "castillo",
+     "x": 0.0,
+     "z": -88.4
+    },
+    {
+     "preset": "leo",
+     "x": -1.56,
+     "z": 2.6,
+     "pose": "point",
+     "expr": "surprised"
+    },
+    {
+     "model": "animal",
+     "z": -3.9,
+     "type": "horse",
+     "ry": 180,
+     "move": [
+      {
+       "t": 0,
+       "x": 6.76
+      },
+      {
+       "t": 3,
+       "x": 0.52,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "text": "Castillo",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 12,
+   "end": 15,
+   "bg": {
+    "world": "sea",
+    "seed": 3,
+    "sun": {
+     "az": -40,
+     "el": 30
+    }
+   },
+   "light": "day",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      5.2,
+      3.52,
+      20.8
+     ],
+     "look": [
+      0.0,
+      6.64,
+      -26.0
+     ],
+     "fov": 46
+    },
+    {
+     "t": "end",
+     "pos": [
+      5.2,
+      3.52,
+      20.8
+     ],
+     "look": [
+      0.0,
+      6.64,
+      -26.0
+     ],
+     "fov": 46
+    }
+   ],
+   "layers": [
+    {
+     "model": "velero",
+     "x": -1.04,
+     "z": -26.0,
+     "ry": -28,
+     "y": -4.2700000000000005
+    },
+    {
+     "model": "animal",
+     "x": 6.76,
+     "z": -13.0,
+     "type": "seagull",
+     "flying": true,
+     "y": 7.54,
+     "ry": 170
+    },
+    {
+     "model": "animal",
+     "x": -6.76,
+     "z": -18.2,
+     "type": "seagull",
+     "flying": true,
+     "y": 10.66,
+     "ry": 200
+    },
+    {
+     "model": "animal",
+     "z": -6.5,
+     "type": "dolphin",
+     "ry": 180,
+     "move": [
+      {
+       "t": 0.4,
+       "x": 8.32,
+       "y": -6.5,
+       "rz": 40
+      },
+      {
+       "t": 1.5,
+       "x": 3.12,
+       "y": -1.6,
+       "rz": 0,
+       "ease": "out"
+      },
+      {
+       "t": 2.6,
+       "x": -3.12,
+       "y": -7,
+       "rz": -45,
+       "ease": "in"
+      }
+     ]
+    },
+    {
+     "text": "Velero",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 15,
+   "end": 18,
+   "bg": {
+    "world": "moon",
+    "seed": 4,
+    "sun": {
+     "az": -50,
+     "el": 24
+    }
+   },
+   "light": "day",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      3.9,
+      1.96,
+      23.4
+     ],
+     "look": [
+      0.0,
+      6.38,
+      -20.8
+     ],
+     "fov": 46
+    },
+    {
+     "t": "end",
+     "pos": [
+      3.9,
+      1.96,
+      23.4
+     ],
+     "look": [
+      0.0,
+      6.38,
+      -20.8
+     ],
+     "fov": 46
+    }
+   ],
+   "layers": [
+    {
+     "model": "cohete",
+     "x": -4.16,
+     "z": -20.8
+    },
+    {
+     "preset": "astronaut",
+     "x": 2.86,
+     "z": 0.0,
+     "pose": "wave"
+    },
+    {
+     "text": "Luna",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 18,
+   "end": 21,
+   "bg": {
+    "world": "countryside",
+    "seed": 9,
+    "fence": false,
+    "sun": {
+     "az": -30,
+     "el": 34
+    }
+   },
+   "light": "day",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      3.9,
+      2.22,
+      23.4
+     ],
+     "look": [
+      0.0,
+      7.16,
+      -36.4
+     ],
+     "fov": 48
+    },
+    {
+     "t": "end",
+     "pos": [
+      3.9,
+      2.22,
+      23.4
+     ],
+     "look": [
+      0.0,
+      7.16,
+      -36.4
+     ],
+     "fov": 48
+    }
+   ],
+   "layers": [
+    {
+     "model": "molino",
+     "x": -3.12,
+     "z": -36.4,
+     "ry": 12
+    },
+    {
+     "model": "animal",
+     "x": 6.24,
+     "z": -5.72,
+     "type": "cow",
+     "ry": 205
+    },
+    {
+     "model": "animal",
+     "x": -3.9,
+     "z": -5.72,
+     "type": "sheep",
+     "ry": -20
+    },
+    {
+     "model": "animal",
+     "x": -1.04,
+     "z": 3.64,
+     "type": "hen",
+     "ry": -30
+    },
+    {
+     "text": "Granja",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 21,
+   "end": 24,
+   "light": "day",
+   "bg": {
+    "world": "room",
+    "w": 8,
+    "h": 3.6,
+    "wallMat": "panels",
+    "wall": "#c9d2dd",
+    "floor": "panels",
+    "floorColor": "#8a95a3",
+    "ceiling": "#6a7684",
+    "trim": "#39424e",
+    "pendant": false,
+    "coolLight": true,
+    "lamps": 1.5
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      4.16,
+      2.48,
+      13.0
+     ],
+     "look": [
+      0.0,
+      1.7,
+      -7.8
+     ],
+     "fov": 52
+    }
+   ],
+   "layers": [
+    {
+     "model": "consola",
+     "x": 0.0,
+     "z": -4.16
+    },
+    {
+     "preset": "mara",
+     "x": 3.38,
+     "z": 1.04,
+     "pose": "think"
+    },
+    {
+     "text": "Nave",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 24,
+   "end": 27,
+   "bg": {
+    "world": "savanna",
+    "seed": 8,
+    "sun": {
+     "az": -40,
+     "el": 22
+    }
+   },
+   "light": "gold",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      3.9,
+      2.22,
+      23.4
+     ],
+     "look": [
+      0.0,
+      3.52,
+      -15.6
+     ],
+     "fov": 48
+    },
+    {
+     "t": "end",
+     "pos": [
+      3.9,
+      2.22,
+      23.4
+     ],
+     "look": [
+      0.0,
+      3.52,
+      -15.6
+     ],
+     "fov": 48
+    }
+   ],
+   "layers": [
+    {
+     "model": "animal",
+     "x": -4.16,
+     "z": -18.2,
+     "type": "elephant",
+     "ry": -25
+    },
+    {
+     "model": "animal",
+     "x": 8.32,
+     "z": -26.0,
+     "type": "giraffe",
+     "ry": 210
+    },
+    {
+     "model": "animal",
+     "x": 3.9,
+     "z": -1.56,
+     "type": "lion",
+     "ry": 215
+    },
+    {
+     "model": "animal",
+     "x": -2.6,
+     "z": -3.12,
+     "type": "zebra",
+     "ry": -30,
+     "scale": 0.8
+    },
+    {
+     "text": "Sabana",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 27,
+   "end": 30,
+   "bg": {
+    "world": "underwater",
+    "seed": 2,
+    "fog": {
+     "near": 12,
+     "far": 120
+    }
+   },
+   "light": "day",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      1.3,
+      1.96,
+      18.2
+     ],
+     "look": [
+      0.0,
+      2.74,
+      -15.6
+     ],
+     "fov": 50
+    },
+    {
+     "t": "end",
+     "pos": [
+      1.3,
+      1.96,
+      18.2
+     ],
+     "look": [
+      0.0,
+      2.74,
+      -15.6
+     ],
+     "fov": 50
+    }
+   ],
+   "layers": [
+    {
+     "model": "animal",
+     "z": -15.6,
+     "type": "shark",
+     "ry": 0,
+     "y": 3.64,
+     "move": [
+      {
+       "t": 0,
+       "x": -5.2
+      },
+      {
+       "t": 3,
+       "x": 3.12,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "model": "animal",
+     "x": 3.9,
+     "z": 0.0,
+     "type": "fish",
+     "ry": 190,
+     "y": 0.78
+    },
+    {
+     "model": "animal",
+     "x": -3.12,
+     "z": 3.12,
+     "type": "fish",
+     "ry": 10,
+     "y": 0.0,
+     "color": "#4aa3d8",
+     "fin": "#f2d45a"
+    },
+    {
+     "model": "rock",
+     "x": 6.24,
+     "z": -10.4,
+     "size": [
+      2.2,
+      1.6,
+      1.8
+     ]
+    },
+    {
+     "text": "Bajo el mar",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  },
+  {
+   "start": 30,
+   "end": 33,
+   "bg": {
+    "world": "countryside",
+    "seed": 4,
+    "fence": false
+   },
+   "light": "night",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      6.24,
+      2.48,
+      26.0
+     ],
+     "look": [
+      -1.04,
+      4.56,
+      -28.6
+     ],
+     "fov": 46
+    },
+    {
+     "t": "end",
+     "pos": [
+      6.24,
+      2.48,
+      26.0
+     ],
+     "look": [
+      -1.04,
+      4.56,
+      -28.6
+     ],
+     "fov": 46
+    }
+   ],
+   "layers": [
+    {
+     "model": "house",
+     "x": -3.12,
+     "z": -31.2,
+     "ry": -18,
+     "w": 7,
+     "d": 6,
+     "h": 2.8,
+     "wall": "plaster",
+     "beams": true,
+     "trim": "wood",
+     "roof": {
+      "mat": "thatch",
+      "pitch": 48,
+      "over": 0.5
+     },
+     "chimney": {
+      "x": 2.2
+     },
+     "lamp": true,
+     "front": [
+      {
+       "type": "door",
+       "x": -0.4,
+       "color": "#7a3b2e",
+       "open": 60
+      },
+      {
+       "type": "window",
+       "x": -2.4
+      },
+      {
+       "type": "window",
+       "x": 2
+      }
+     ]
+    },
+    {
+     "preset": "mara",
+     "x": 3.9,
+     "z": 1.04,
+     "pose": "wave"
+    },
+    {
+     "model": "animal",
+     "x": -3.9,
+     "z": 3.64,
+     "type": "cat",
+     "ry": -30
+    },
+    {
+     "text": "Cabaña",
+     "size": 0.44,
+     "box": "label",
+     "x": 0,
+     "y": 4.2
+    }
+   ]
+  }
+ ]
+}

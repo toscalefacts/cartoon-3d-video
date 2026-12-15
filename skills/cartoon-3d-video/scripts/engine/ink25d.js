@@ -12,7 +12,7 @@ import { drawCartoon, CARTOON_SIZE } from './cartoon.js';
 import { SETS3D, groundCanvas, skyCanvas } from './world.js';
 import { createLook, resolveLight } from './look.js';
 import './city.js';
-import { buildWorld3D, makeModel, M as METRE } from './world3d.js';
+import { buildWorld3D, makeModel, isBuilt, M as METRE } from './world3d.js';
 let CUT_TINT = '#f7f2ea'; // colour the 2D cut-outs are multiplied by inside 3D worlds (light preset: cutTint)
 let CAM3 = null; // free-camera keys of the scene being built
 let IN3D = false; // the scene being built is a real 3D world
@@ -96,9 +96,24 @@ function drawText(k, d, st, box) {
   });
 }
 
+let HEIGHT = null;
+// grass and trees leave room for what is built: plan rectangles [x0, x1, z0, z1] (m) of every still model in the scenes that share this land
+const plans = new Map();
+function keepOut(bg) {
+  const out = [], own = spec.models || {}, same = (b) => b && b.world === bg.world && (b.seed || 7) === (bg.seed || 7);
+  for (const S of spec.scenes) if (same(S.bg)) for (const d of S.layers || []) {
+    if (!d.model || !isBuilt(d, own) || d.move || d.clear === false || ['animal', 'smoke', 'light', 'tree', 'flowers', 'text', 'fence'].includes(d.model)) continue;
+    const { x = 0, z = 0, ry = 0, scale = 1, ...key } = d, id = JSON.stringify(key); if (!plans.has(id)) plans.set(id, makeModel({ ...key }, FLOOR, own).footprint());
+    const f = plans.get(id), a = (ry * Math.PI) / 180, X = [], Z = []; if (f.h < 0.12) continue;
+    for (const u of [f.x0, f.x1]) for (const v of [f.z0, f.z1]) { X.push(x / METRE + scale * (u * Math.cos(a) + v * Math.sin(a))); Z.push(z / METRE + scale * (-u * Math.sin(a) + v * Math.cos(a))); }
+    const r = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)].map((v) => +v.toFixed(2)); if (!out.some((q) => q.join() === r.join())) out.push(r);
+  }
+  return [...out, ...(bg.keep || [])].sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+}
 function makeLayer(d, idx, sceneSeed) {
   if (d.model) { // a 3D object (car, traffic light) in a 3D world
-    const mdl = makeModel(d, FLOOR);
+    const own = spec.models || {}, mdl = makeModel(d, FLOOR, own);
+    if (HEIGHT && isBuilt(d, own) && d.y == null) d = { ...d, y: FLOOR + HEIGHT((d.x ?? 0) / METRE, (d.z ?? 0) / METRE) * METRE };
     return { d, type: 'model', model: mdl, mesh: mdl.group, tex: [], canv: [], id: d.id || 'model-' + idx, seed: idx, box: { w: 1, h: 1 }, anchor: 'bottom' };
   }
   if (d.video) { // a film on a screen: render.mjs turns the mp4 into numbered frames; plays from video time `t0`
@@ -461,7 +476,7 @@ function buildScene(i) {
   IN3D = CLEAN && !!bg3; CAM3 = Array.isArray(S.camera) && S.camera.some((k) => k.pos) ? S.camera.filter((k) => k.pos) : null;
   let world3d = null, look = light;
   if (IN3D) {
-    world3d = buildWorld3D(renderer, scene, bg3, light, FLOOR); clear = light.fog || '#cfe3f2'; outdoor = !world3d.indoor; look = world3d.look || light;
+    world3d = buildWorld3D(renderer, scene, { ...bg3, keepOut: keepOut(bg3) }, light, FLOOR); HEIGHT = world3d.height; clear = light.fog || '#cfe3f2'; outdoor = !world3d.indoor; look = world3d.look || light;
   } else if (CLEAN) {
     const w = buildWorld(scene, S, i, light); setLayers = w.layers; clear = w.clear; outdoor = w.outdoor;
   } else {
@@ -484,7 +499,7 @@ function buildScene(i) {
 }
 
 function disposeScene(v) {
-  v.scene.traverse((o) => { if (o.isLight && o.dispose) o.dispose(); if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); const m = o.material; if (m.map && m.map !== _blob) m.map.dispose(); m.dispose(); } });
+  v.scene.traverse((o) => { if (o.isLight && o.dispose) o.dispose(); if (o.userData.kit) o.geometry.dispose(); if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); const m = o.material; if (m.map && m.map !== _blob) m.map.dispose(); m.dispose(); } });
   v.layers.forEach((L) => L.tex.forEach((t) => t.dispose()));
 }
 

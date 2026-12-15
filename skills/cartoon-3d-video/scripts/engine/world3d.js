@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { makeSky, skyEnvironment, buildLandscape, LANDSCAPES, plant, weather, rnd as _r, TIME } from './nature.js';
+import { landSky, makeSky, skyEnvironment, buildLandscape, LANDSCAPES, plant, weather, rnd as _r, TIME } from './nature.js';
+import { makeBuild } from './build.js';
 import { makeCar } from './vehicles.js';
 import { buildInterior, furniture, INTERIORS, FURNITURE } from './interior.js';
 
@@ -319,15 +320,18 @@ function place(out, g, x, z, ry) {
 }
 
 // ------------------------------------------------------------------ models (moving objects): car, traffic light
-export function makeModel(d, F) {
+export function makeModel(d, F, models = {}) {
   const kind = d.model;
   if (kind === 'car') return car3d(d);
   if (kind === 'cinema') return cinema3d(d);
   if (kind === 'pedlight') return pedLight3d(d);
   if (kind === 'trafficlight') return trafficLight3d(d);
   if (FURNITURE.includes(kind)) return furniture(d);
-  console.warn('unknown model', kind); return { group: new THREE.Group(), update() {} };
+  if (isBuilt(d, models)) return makeBuild(d, { night: NIGHT, roomUV, windows: () => materials().glass }, models);
+  console.warn('unknown model', kind, '- use build, a name from spec.models,', BUILT.join(', '), FURNITURE.join(', ')); return { group: new THREE.Group(), update() {} };
 }
+const BUILT = ['build', 'house', 'animal', 'tree', 'hull', 'rock', 'fence', 'roof', 'wall', 'smoke', 'light', 'flag', 'text', 'flowers', 'stairs'];
+export const isBuilt = (d, models = {}) => !!models[d.model] || BUILT.includes(d.model);
 function car3d(d) {
   const c = makeCar(d, { night: NIGHT }), m = (v) => v * M;
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(m(4.9), m(2.3)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, map: blobTex() }));
@@ -418,12 +422,12 @@ const townCache = new Map();
 export const WORLDS = ['town', ...LANDSCAPES, ...INTERIORS];
 export function buildWorld3D(renderer, scene, bg, light, F) {
   if (INTERIORS.includes(bg.world)) { NIGHT = 0; return buildInterior(renderer, scene, bg, light, F); }
-  const sky = { top: '#3f84d6', horizon: '#cfe4f2', ...(light.sky || {}), ...(bg.sky || {}) }, night = light.night ?? 0, land = bg.world !== 'town'; NIGHT = night;
+  const ls = landSky(bg.world) || {}, haze = bg.fog?.color || ls.fog, sky = { top: '#3f84d6', horizon: '#cfe4f2', ...(light.sky || {}), ...(ls.sky || {}), ...(bg.sky || {}) }, night = light.night ?? 0, land = bg.world !== 'town'; NIGHT = night;
   if (land && !LANDSCAPES.includes(bg.world)) console.warn('unknown world', bg.world, 'use one of', WORLDS.join(', '));
   const S = { az: -62, el: 38, color: '#fff0d8', intensity: 4.6, ...(light.sun3d || {}), ...(bg.sun || {}) };
   const el = (S.el * Math.PI) / 180, az = (S.az * Math.PI) / 180, dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-  const gc = { town: '#8f8a80', beach: '#4f8f9c', desert: '#c79a62', snow: '#dfe7ef' }[bg.world] || '#6d7f4a';
-  scene.add(makeSky(sky, { ...light, sun3d: S }, dir, { seed: bg.seed, clouds: bg.clouds, ground: light.fog || sky.horizon }));
+  const gc = { town: '#8f8a80', beach: '#4f8f9c', desert: '#c79a62', snow: '#dfe7ef' }[bg.world] || [].concat(bg.ground || (ls.sky && ls.ground) || [])[0] || '#6d7f4a';
+  scene.add(makeSky(sky, { ...light, sun3d: S }, dir, { seed: bg.seed, clouds: bg.clouds ?? ls.clouds, stars: bg.stars ?? ls.stars, ground: haze || light.fog || sky.horizon }));
   scene.environment = skyEnvironment(renderer, sky, { ...light, sun3d: S }, dir, bg.world, gc); scene.environmentIntensity = light.skyLight ?? 0.85;
   const sun = new THREE.DirectionalLight(C(S.color), S.intensity);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.00012; sun.shadow.normalBias = 0.35; sun.shadow.radius = 2.5;
@@ -437,7 +441,7 @@ export function buildWorld3D(renderer, scene, bg, light, F) {
     if (!townCache.has(key)) townCache.set(key, town(F, bg)); root = townCache.get(key);
     if (night > 0.3) for (const s of [-1, 1]) for (const a of [10, 28, 46]) { const p = new THREE.PointLight('#ffc67a', 130 * night, 15 * M, 1.8); p.position.set(s * 5.2 * M, F + 4.3 * M, s * a * M); scene.add(p); }
   } else { W = buildLandscape(LANDSCAPES.includes(bg.world) ? bg.world : 'countryside', bg, { ...light, sun3d: S }, sky, dir, F); root = W.group; }
-  const far = land ? W.far * M : 1100; scene.fog = new THREE.Fog(C(light.fog || sky.horizon), bg.fog?.near ?? far * (land ? 0.1 : 0.15), bg.fog?.far ?? far * (land ? 1.7 : 1));
+  const far = land ? W.far * M : 1100; scene.fog = new THREE.Fog(C(haze || light.fog || sky.horizon), bg.fog?.near ?? far * (land ? 0.1 : 0.15), bg.fog?.far ?? far * (land ? 1.7 : 1));
   return {
     sunDir: dir, height: W ? W.height : null,
     // called before every frame: `t` is the video time (wind, water, clouds); worlds are shared between scenes, so re-attach

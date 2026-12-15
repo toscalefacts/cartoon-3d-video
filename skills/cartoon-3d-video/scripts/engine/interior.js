@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { M, rnd, weather } from './nature.js';
+import { material as kitMaterial } from './build.js';
 
 const C = (h) => new THREE.Color(h);
 const PI = Math.PI;
@@ -176,7 +177,7 @@ class B {
   art(name, w, h, x, y, z, k = 'art', crop = 1) { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, i = ART[name], asp = w / h, cu = asp > 1 ? 1 : asp, cv = asp > 1 ? 1 / asp : 1; for (let q = 0; q < 4; q++) uv.setXY(q, ((i % 4) + 0.5 + (uv.getX(q) - 0.5) * 0.98 * (crop ? cu : 1)) / 4, 1 - (Math.floor(i / 4) + 0.5 - (uv.getY(q) - 0.5) * 0.98 * (crop ? cv : 1)) / 4); g.translate(x, y, z); return this.add(k, g, '#fff', true); }
   build(shadow = true) {
     const G = new THREE.Group(), T = mats();
-    for (const k of Object.keys(this.b)) { const m = new THREE.Mesh(mergeGeometries(this.b[k]), T[k]); m.castShadow = shadow && !['glass', 'bulb', 'shade', 'art', 'screen', 'board'].includes(k); m.receiveShadow = k !== 'glass'; if (k === 'glass') { m.userData.noAO = true; m.renderOrder = 5; } G.add(m); }
+    for (const k of Object.keys(this.b)) { const m = new THREE.Mesh(mergeGeometries(this.b[k]), T[k] || kitMaterial(k)); m.castShadow = shadow && !['glass', 'bulb', 'shade', 'art', 'screen', 'board'].includes(k); m.receiveShadow = k !== 'glass'; if (k === 'glass') { m.userData.noAO = true; m.renderOrder = 5; } G.add(m); }
     this.extra.forEach((m) => G.add(m)); this.b = {}; return G;
   }
 }
@@ -371,6 +372,12 @@ const ROOMS = {
 };
 ROOMS.livingroom = ROOMS.living; ROOMS.school = ROOMS.classroom; ROOMS.coffee = ROOMS.cafe;
 const VIEW = { office: 'city', cafe: 'city', coffee: 'city' };
+// a room of any size and style; everything else goes in as models. Metres; openings as in the rooms above
+ROOMS.room = (b, g) => {
+  const h = g.h || 2.8, each = (m) => (typeof m === 'string' ? { B: m, L: m, R: m, F: m } : m || {}), P = { x: 0, y: h - 0.4, z: 1 };
+  shell(b, { w: g.w || 7, back: g.back || 3.4, front: g.front || 6.6, h, wall: g.wall || '#e9e2d4', walls: g.walls || {}, wallMat: each(g.wallMat), ceiling: g.ceiling, trim: g.trim, floor: [g.floor || 'floor', g.floorColor || '#d9ac78'], wainscot: g.wainscot || null, windows: (g.windows || []).map((q) => ({ y: 0.8, w: 1.4, h: 1.4, ...q })), doors: g.doors || [] });
+  if (g.pendant !== false) b.at(0, 0, 1.2, 0, () => F.pendant(b, { H: h, y: Math.min(h - 0.5, 2.4), color: g.pendantColor || '#d8c7a4', main: true })); else b.lamps.push({ p: new THREE.Vector3(P.x, P.y, P.z), i: 1, main: true, cool: !!g.coolLight });
+};
 export const INTERIORS = Object.keys(ROOMS);
 export const FURNITURE = ['sofa', 'armchair', 'coffeetable', 'bookshelf', 'plant', 'floorlamp', 'tv', 'chair', 'stool', 'table', 'desk', 'officechair', 'bed', 'nightstand', 'wardrobe', 'rug', 'schooldesk'];
 
@@ -381,8 +388,8 @@ export function furniture(d) { const b = new B(d.seed || 5), g = new THREE.Group
 const built = new Map(), envs = new Map();
 export function buildInterior(renderer, scene, bg, light, FLOOR) {
   const name = bg.world, night = light.night ?? 0, sky = { top: '#3f84d6', horizon: '#cfe4f2', ...(light.sky || {}), ...(bg.sky || {}) };
-  const key = name + '|' + (bg.seed || 1) + '|' + FLOOR;
-  if (!built.has(key)) { RectAreaLightUniformsLib.init(); const b = new B(bg.seed || 1); ROOMS[name](b); const g = b.build(); g.traverse((o) => { o.userData.shared = true; }); g.scale.setScalar(M); g.position.y = FLOOR; built.set(key, { g, lamps: b.lamps, windows: b.windows }); }
+  const key = name + '|' + (bg.seed || 1) + '|' + FLOOR + (name === 'room' ? JSON.stringify({ ...bg, keepOut: 0, sun: 0, lamps: 0, bounce: 0, sky: 0, view: 0 }) : '');
+  if (!built.has(key)) { RectAreaLightUniformsLib.init(); const b = new B(bg.seed || 1); ROOMS[name](b, bg); const g = b.build(); g.traverse((o) => { o.userData.shared = true; }); g.scale.setScalar(M); g.position.y = FLOOR; built.set(key, { g, lamps: b.lamps, windows: b.windows }); }
   const { g: root, lamps, windows } = built.get(key), on = bg.lamps ?? (night > 0.3 ? 1 : 0), lampI = on === true ? 1 : +on;
   // the sun always comes in through the left-hand windows, low enough to reach the floor
   const S = { color: '#fff0d8', intensity: 4.6, ...(light.sun3d || {}), az: -66, ...(bg.sun || {}) }; if (bg.sun?.el == null) S.el = Math.min(38, Math.max(15, light.sun3d?.el ?? 34));

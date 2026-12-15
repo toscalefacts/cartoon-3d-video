@@ -180,7 +180,7 @@ End with `{ "start": 14.5, "end": 16, "loop": true }`: it shows the first scene 
 
 ### Limits
 
-- Farm and space still use the 2.5D sets. Other vehicles and animals have no 3D model: model them in `engine/vehicles.js`/`world3d.js` (`makeModel`) or use 2D props.
+- Anything that is not listed here (other buildings, vehicles, animals, objects, lands and rooms) is built in the spec with the construction kit: read `references/build.md`.
 
 ## 6b. Light and look
 

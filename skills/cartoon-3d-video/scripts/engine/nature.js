@@ -38,18 +38,18 @@ export function makeSky(sky, light, sunDir, opts = {}) {
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
       top: { value: C(sky.top) }, horizon: { value: C(sky.horizon) }, ground: { value: C(opts.ground || '#8f8a80') }, sunC: { value: sunC }, sunD: { value: sunDir.clone() },
-      cover: { value: opts.cover ?? sky.cover ?? 0.5 }, time: TIME, night: { value: night }, seed: { value: (opts.seed || 7) * 3.17 }, clouds: { value: opts.clouds === false ? 0 : 1 },
+      cover: { value: opts.cover ?? sky.cover ?? 0.5 }, time: TIME, night: { value: night }, stars: { value: Math.max(night, opts.stars ?? 0) }, seed: { value: (opts.seed || 7) * 3.17 }, clouds: { value: opts.clouds === false ? 0 : 1 },
     },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
     fragmentShader: GLSL_NOISE + `
-      uniform vec3 top, horizon, ground, sunC, sunD; uniform float cover, time, night, seed, clouds; varying vec3 vP;
+      uniform vec3 top, horizon, ground, sunC, sunD; uniform float cover, time, night, stars, seed, clouds; varying vec3 vP;
       void main(){
         vec3 d = normalize(vP); float h = d.y;
         vec3 c = h > 0.0 ? mix(horizon, top, pow(smoothstep(0.0, 0.62, h), 0.72)) : mix(horizon, ground, smoothstep(0.0, -0.12, h));
         float s = max(dot(d, sunD), 0.0);
         c += sunC * (pow(s, 6.0) * 0.10 + pow(s, 60.0) * 0.28) * (1.0 - night * 0.8);
         c = mix(c, sunC * (night > 0.5 ? 1.0 : 2.2), smoothstep(0.99935, 0.9996, s));
-        if (night > 0.01 && h > 0.0) { vec2 q = d.xz / (h + 0.35) * 90.0; vec2 i = floor(q); float st = h21(i); vec2 f = fract(q) - 0.5 - 0.3 * (vec2(h21(i + 3.0), h21(i + 9.0)) - 0.5); c += night * step(0.965, st) * smoothstep(0.13, 0.0, length(f)) * (0.5 + 0.5 * h21(i + 5.0)) * smoothstep(0.02, 0.25, h); }
+        if (stars > 0.01 && h > 0.0) { vec2 q = d.xz / (h + 0.35) * 90.0; vec2 i = floor(q); float st = h21(i); vec2 f = fract(q) - 0.5 - 0.3 * (vec2(h21(i + 3.0), h21(i + 9.0)) - 0.5); c += stars * step(0.965, st) * smoothstep(0.13, 0.0, length(f)) * (0.5 + 0.5 * h21(i + 5.0)) * smoothstep(0.02, 0.25, h); }
         if (clouds > 0.5 && h > 0.005) {
           vec3 lit = mix(vec3(1.0), sunC, 0.35) * mix(1.04, 0.16, night), shade = mix(horizon, top, 0.45) * 0.88 + 0.05 * (1.0 - night);
           // overhead layer
@@ -387,7 +387,7 @@ function makeWater(level, o, light, sky, sunDir, height) {
         c = mix(c, foamC * 0.95, clamp(foam, 0.0, 1.0) * 0.9); c = mix(c, fogC, smoothstep(0.25, 1.0, dist / fogFar) * 0.85); gl_FragColor = vec4(c, 1.0); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.position.y = o.F + level * M; mesh.frustumCulled = false; mesh.userData.noAO = true;
   const cam = new THREE.PerspectiveCamera(), plane = new THREE.Plane(), v4 = new THREE.Vector4(), vq = new THREE.Vector4();
-  return { mesh, reflect(renderer, scene, camera) {
+  return { mesh, dispose() { rt.dispose(); mat.dispose(); }, reflect(renderer, scene, camera) {
     const y = mesh.position.y; if (camera.position.y <= y) return;
     camera.updateMatrixWorld(); const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
     cam.copy(camera, false); cam.position.copy(camera.position); cam.position.y = 2 * y - camera.position.y; cam.up.set(camera.up.x, -camera.up.y, camera.up.z);
@@ -425,17 +425,36 @@ const LAND = {
   road: { ground: ['#73943f', '#8fa64a', '#b0ae5e'], grass: ['#64893a', '#86a648', '#b3b25e'], road: 3.6, trees: 'tree', mix: 'pine', n: 120, far: 560, bushes: 50, rocks: 24, flowers: true, rail: true, rock: '#8f8a86', rock2: '#625e5e', snowY: 120,
     h: (x, z, o) => { const a = Math.abs(x - roadX(z)); return sstep(6, 34, a) * (hills(x, z, 12, 0.014, o) + 1.5) + sstep(180, 460, Math.hypot(x - roadX(z) * 0.6, z)) * sstep(20, 130, a) * (14 + 195 * Math.pow(alp(x, z, o), 1.15)); } },
 };
+// blank land and other places: every option can be set in `bg` (ground, grassColors, relief, mountains, water, treeKind...)
+const craters = (x, z) => { let s = 0; for (const [R, k] of [[34, 1], [15, 0.45]]) { const i = Math.floor(x / R), j = Math.floor(z / R); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const p = i + a + 311, q = j + b + 127; if (hash2(p, q) < 0.45) continue; const r = R * (0.16 + 0.24 * hash2(p + 5, q)), d = Math.hypot(x - (i + a + 0.2 + 0.6 * hash2(p, q + 3)) * R, z - (j + b + 0.2 + 0.6 * hash2(p + 8, q + 2)) * R) / r; if (d < 1.6) s += k * r * 0.24 * (d < 1 ? 1 - d * d - 0.28 * d * d * d * d : (-0.28 * (1.6 - d)) / 0.6); } } return s; };
+const open = (q) => (x, z, o) => flat(x, z, q.flat ?? 14, (q.flat ?? 14) * 3.5) * hills(x, z, 11 * (q.relief ?? 0.6), 0.014, o) + (q.mountains ? sstep(110, 340, Math.hypot(x, z)) * (10 + 215 * Math.pow(alp(x, z, o), 1.15)) * q.mountains : 0) - (q.craters ? flat(x, z, 10, 26) * q.craters * craters(x, z) : 0);
+const OPEN = { custom: { ground: ['#6d9440', '#8aa84a', '#a8b45c'], grass: ['#5f8a34', '#7da744', '#a3b956'], trees: 'tree', n: 0, far: 480, relief: 0.6 },
+  jungle: { ground: ['#4d6b2c', '#5f7a35', '#6b5a38'], grass: ['#3f7a2a', '#5c9a36', '#86b04a'], path: 1.1, pathColor: '#7a5c3c', trees: 'tree', mix: 'palm', n: 420, far: 360, bushes: 150, rocks: 30, dense: true, flowers: true, relief: 1 },
+  savanna: { ground: ['#c2a357', '#cfb268', '#b08d4a'], grass: ['#b99a4a', '#d0b35e', '#a3873e'], trees: 'tree', n: 34, far: 620, bushes: 14, bush: 'drybush', rocks: 24, relief: 0.5, mountains: 0.25 },
+  moon: { ground: ['#8b8d92', '#9c9ea3', '#7d7f85'], rock: '#8a8c91', rock2: '#5c5e64', n: 0, trees: 'tree', far: 900, rocks: 70, craters: 1, relief: 0.4, sky: { top: '#02030a', horizon: '#070910' }, fog: '#14161c', clouds: false, stars: 1 },
+  mars: { ground: ['#b5623a', '#c67848', '#9c4f30'], rock: '#a35b3a', rock2: '#6f3a28', n: 0, trees: 'tree', far: 620, rocks: 110, craters: 0.6, relief: 0.8, mountains: 0.35, ripple: 0.6, strata: 0.8, sky: { top: '#b98a66', horizon: '#e6bd92' }, fog: '#dba87c', clouds: false },
+  underwater: { ground: ['#d8cfa2', '#cfc596', '#bfb488'], rock: '#7d8a80', rock2: '#56665f', n: 0, trees: 'tree', far: 120, rocks: 60, ripple: 1, relief: 0.9, sky: { top: '#2f9fc4', horizon: '#14688f' }, fog: '#14688f', clouds: false } };
+for (const k of Object.keys(OPEN)) LAND[k] = { ...OPEN[k], h: open(OPEN[k]) };
+LAND.sea = { ground: ['#b9a878', '#c9b98a', '#a8976a'], sand: '#cdbb8a', sandY: 3, n: 0, trees: 'tree', far: 700, water: -0.45, deep: '#12526e', shallow: '#4fb3b0', waves: 0.5, waterZ: -40, h: () => -9 };
+LAND.island = { ...LAND.sea, grass: ['#6f9a3c', '#8fb04a', '#a9b060'], ground: ['#7d9a48', '#93a852', '#cdb57c'], sandY: -0.2, n: 22, trees: 'palm', rocks: 14, flowers: true, surf: 1, h: (x, z, o) => { const d = Math.hypot(x, z * 1.1 + 6) + (fbm(x * 0.05 + o, z * 0.05, 3) - 0.5) * 14; return 0.9 * (sstep(34, 22, d) - 1) - 9 * sstep(28, 70, d) + flat(x, z, 10, 24) * 2.2 * sstep(30, 12, d) * fbm(x * 0.08 + o, z * 0.08, 3); } };
+const LAND_KEYS = ['ground', 'grassColors', 'rock', 'rock2', 'path', 'pathColor', 'sand', 'sandY', 'snowY', 'water', 'deep', 'shallow', 'waves', 'surf', 'ripple', 'rocks', 'bushes', 'flowers', 'fence', 'relief', 'mountains', 'craters', 'flat', 'strata', 'treeKind', 'treeCount'];
+function landOptions(name, bg) {
+  const o = { ...LAND[name] }; for (const k of LAND_KEYS) if (bg[k] !== undefined) o[{ grassColors: 'grass', treeKind: 'trees', treeCount: 'n' }[k] || k] = bg[k];
+  if (OPEN[name]) o.h = open(o); for (const k of ['ground', 'grass']) if (typeof o[k] === 'string') o[k] = [o[k], o[k], o[k]]; if (o.path === true) o.path = 1.1; if (o.water === true) o.water = -0.7; if (o.water === false) o.water = null; return o;
+}
+export const landSky = (n) => (LAND[n] && LAND[n].sky ? LAND[n] : null);
 LAND.meadow = LAND.countryside; LAND.lake = LAND.mountains; LAND.highway = LAND.road;
 export const LANDSCAPES = Object.keys(LAND);
 
 const landCache = new Map();
 export function buildLandscape(name, bg, light, sky, sunDir, F) {
-  const key = JSON.stringify([name, bg.seed, F, bg.trees, light.night, light.sun3d, sky]);
-  if (landCache.has(key)) return landCache.get(key);
-  const o = { ...LAND[name], F }, sd = (bg.seed || 7) * 1.37, r = rnd((bg.seed || 7) * 101 + 5), height = (x, z) => o.h(x, z, sd), G = new THREE.Group(), fm = floraMaterials(), lvl = o.water ?? -1e9;
+  const key = JSON.stringify([name, bg.seed, F, bg.trees, bg.grass, light.night, light.sun3d, sky, bg.keepOut, LAND_KEYS.map((k) => bg[k] ?? null)]);
+  if (landCache.has(key)) { const hit = landCache.get(key); landCache.delete(key); landCache.set(key, hit); return hit; }
+  const o = { ...landOptions(name, bg), F }, KO = bg.keepOut || [], sd = (bg.seed || 7) * 1.37, r = rnd((bg.seed || 7) * 101 + 5), height = (x, z) => o.h(x, z, sd), G = new THREE.Group(), fm = floraMaterials(), lvl = o.water ?? -1e9;
   G.add(terrainMesh(height, o));
   const offWay = (x, z, m) => (!o.path || Math.abs(x - pathX(z)) > o.path + m) && (!o.road || Math.abs(x - roadX(z)) > o.road + m + 1.2);
-  const ok = (x, z, m) => { const y = height(x, z); return offWay(x, z, m) && y > lvl + (name === 'beach' ? 0.42 : 0.3); };
+  const free = (x, z, m) => { for (const b of KO) if (x > b[0] - m && x < b[1] + m && z > b[2] - m && z < b[3] + m) return false; return true; };
+  const ok = (x, z, m) => { if (!free(x, z, m > 1 ? 2.2 : 0.12)) return false; const y = height(x, z); return offWay(x, z, m) && y > lvl + (name === 'beach' ? 0.42 : 0.3); };
   const steep = (x, z) => Math.hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2;
   const at = (x, z, s = 1, e = {}) => ({ x, z, y: height(x, z) + F / M, s, ry: r() * 6.28, tint: 0.86 + r() * 0.26, warm: 0.95 + r() * 0.1, ...e });
   // trees: a few framing the stage, the rest towards the hills
@@ -470,5 +489,7 @@ export function buildLandscape(name, bg, light, sky, sunDir, F) {
     const m = new THREE.Mesh(T.build(), fm.bark); m.position.y = F; m.castShadow = m.receiveShadow = true; G.add(m);
   }
   let water = null; if (o.water != null) { water = makeWater(o.water, o, light, sky, sunDir, height); G.add(water.mesh); }
-  const res = { group: G, water, far: o.far, height, cover: o.cover }; landCache.set(key, res); return res;
+  const res = { group: G, water, far: o.far, height, cover: o.cover }; landCache.set(key, res);
+  while (landCache.size > 2) { const [k0, old] = landCache.entries().next().value; landCache.delete(k0); old.group.removeFromParent(); old.group.traverse((q) => { if (q.isInstancedMesh) q.dispose(); if (q.geometry) q.geometry.dispose(); }); if (old.water && old.water.dispose) old.water.dispose(); }
+  return res;
 }

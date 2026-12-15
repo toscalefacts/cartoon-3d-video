@@ -4,11 +4,23 @@
 
 ![3D worlds and rooms made with the skill](docs/preview.gif)
 
-![Stills: forest, mountains, road, driver getting out of a car, living room, kitchen, cinema and café at night](docs/stills.jpg)
+![Stills: village, castle, sailing boat, volcano with a dinosaur, windmill with animals, jungle, hospital and snowy cabin](docs/stills.jpg)
 
-> The worlds and rooms above are in [`examples/mundos-3d`](examples/mundos-3d) and [`examples/interiores-3d`](examples/interiores-3d). Narrated example in [`examples/gran-muralla`](examples/gran-muralla): a 32 s vertical short made with a single prompt: *«crea un short sobre la Gran Muralla China»* ("make a short about the Great Wall of China").
+> The scenes above are in [`examples/construye-todo`](examples/construye-todo). More in [`examples/mundos-3d`](examples/mundos-3d) and [`examples/interiores-3d`](examples/interiores-3d). Narrated example in [`examples/gran-muralla`](examples/gran-muralla): a 32 s vertical short made with a single prompt: *«crea un short sobre la Gran Muralla China»* ("make a short about the Great Wall of China").
 
 *(Spanish summary at the end · Resumen en español al final)*
+
+## New in 2.2
+
+**Ask for (almost) anything.** If a place or a thing is not in the catalogue, Claude now builds it from parts, in the same look:
+
+- **Construction kit**: 25 shapes and 45 materials (stone, slate, tile, thatch, brick, planks, metal, glass, lava...), with parts that spin, swing, open or repeat. Everything is described in `spec.json`.
+- **Houses in one line**: walls, roof, doors that open, shutters, flower boxes, smoking chimneys. Combine them into villages, castles, farms or churches.
+- **More than 30 animals** that walk, swim and fly.
+- **More places**: jungle, savanna, sea, island, underwater, moon, Mars, custom land and rooms of any kind.
+- Less memory in videos with many different places.
+
+Very complex things (real monuments, intricate machines) come out simplified. Examples: [`examples/construye-todo`](examples/construye-todo).
 
 ## New in 2.1
 
@@ -42,6 +54,7 @@ Everything is drawn in code: no image libraries, and no characters copied from e
 **It includes:**
 - 16 characters, 16 poses and 7 expressions.
 - 9 real 3D worlds, 7 furnished 3D rooms, cars and furniture.
+- A construction kit for any other building, vehicle, animal, object or place.
 - 55+ objects and 16 simpler 2.5D environments (outback, desert, park, forest, farm, city, beach, snow, mountains, night, office, room, classroom, studio, Great Wall, space).
 - Titles that bounce, captions with the spoken word highlighted, zoom "punches" on key words, and characters that move while they speak.
 - An alternative hand-drawn ink-on-paper style.
@@ -110,6 +123,10 @@ node render.mjs ../../../examples/mundos-3d/spec.json
 # cinema, opening car door and seamless loop
 node audio.mjs music --mood playful --dur 24 --out ../../../examples/cine-bucle/audio/music.wav
 node render.mjs ../../../examples/cine-bucle/spec.json
+
+# houses, animals, castle, boat, moon... built from parts
+node audio.mjs music --mood playful --dur 35 --out ../../../examples/construye-todo/audio/music.wav
+node render.mjs ../../../examples/construye-todo/spec.json
 ```
 
 | Where | Speed (1080×1920, 30 fps) |
@@ -148,7 +165,7 @@ The characters and environments are original designs. Please don't use the skill
 
 ## Resumen en español
 
-**cartoon-3d-video** es una skill para Claude que crea vídeos animados de dibujos con personajes propios en 9 mundos 3D y 7 interiores amueblados (incluido un cine), con luz realista, coches detallados y acabado de ilustración. Incluye guion, voz (generada, grabada por ti o hecha en ElevenLabs), sincronía de labios, subtítulos animados, música y efectos. Hace shorts verticales y vídeos largos para YouTube.
+**cartoon-3d-video** es una skill para Claude que crea vídeos animados de dibujos con personajes propios en 9 mundos 3D y 7 interiores amueblados (incluido un cine), y un sistema de construcción para crear casi cualquier otra cosa que pidas (pueblos, castillos, barcos, trenes, animales, planetas...), con luz realista, coches detallados y acabado de ilustración. Incluye guion, voz (generada, grabada por ti o hecha en ElevenLabs), sincronía de labios, subtítulos animados, música y efectos. Hace shorts verticales y vídeos largos para YouTube.
 
 - **Claude Code**: `/plugin marketplace add toscalefacts/cartoon-3d-video`, o copia `skills/cartoon-3d-video` a `~/.claude/skills/`.
 - **Claude.ai**: sube `dist/cartoon-3d-video.skill` en *Configuración → Capacidades → Skills* (con la ejecución de código activada).

@@ -1,6 +1,6 @@
 ---
 name: cartoon-3d-video
-description: Create animated cartoon videos (MP4) with original bold-outline cartoon characters (big round heads, simple bodies, thin limbs, cel shading) living in realistic, illustrated 3D worlds (town, countryside, forest, mountains, road, beach, desert, snow, furnished rooms, detailed cars, real light and shadows) or simpler 2.5D sets plus voiceover, lip-sync, animated captions, titles, music and sound effects. Handles vertical Shorts/Reels/TikToks (15–60 s), horizontal shorts and long-form YouTube videos (3–15 min). Also has an alternative flat ink-on-paper look. Use this skill whenever the user wants an animated video, cartoon short, explainer, story video, history/curiosity/science video, faceless-channel video, animated characters or a "video con muñecos/dibujos animados", even if they only give a topic or attach a voiceover.
+description: Create animated cartoon videos (MP4) with original bold-outline cartoon characters (big round heads, simple bodies, thin limbs, cel shading) living in realistic, illustrated 3D worlds (town, countryside, forest, mountains, road, beach, desert, snow, furnished rooms, detailed cars, real light and shadows), with a construction kit that builds whatever else is asked for (villages, castles, boats, trains, animals, planets, any room), plus voiceover, lip-sync, animated captions, titles, music and sound effects. Handles vertical Shorts/Reels/TikToks (15–60 s), horizontal shorts and long-form YouTube videos (3–15 min). Also has an alternative flat ink-on-paper look. Use this skill whenever the user wants an animated video, cartoon short, explainer, story video, history/curiosity/science video, faceless-channel video, animated characters or a "video con muñecos/dibujos animados", even if they only give a topic or attach a voiceover.
 ---
 
 # Cartoon 3D video
@@ -15,12 +15,15 @@ Talk to the user in their language. Text inside the video (captions, titles, sig
 - **Style `ink`**: wobbly hand-inked lines with "boil", hatching, paper grain. Only if the user asks for a hand-drawn or paper look.
 - 16 original characters (incl. an astronaut) with 16 poses, 7 expressions, walking/running, blinking, eye darts, mouth flaps synced to the voice, a sway while speaking and squash-and-stretch "takes" when expressions change.
 - ~55 props (incl. Great Wall, watch tower, Earth by day/night, space station) and 16 environments (outback, desert, park, forest, farm, city, beach, snow, mountains, night, office, room, classroom, studio, greatwall, space).
-- **9 real 3D worlds** (town, countryside, forest, autumn, mountains with lake, road, beach, desert, snow) with realistic light, vegetation, water and detailed cars, finished like an illustration while the cast stays 2D. **Use them by default for outdoor scenes** (spec §6a: `"bg": { "world": "forest" }` + free camera); **7 furnished 3D rooms** (living, bedroom, kitchen, classroom, office, cafe, cinema) with window light by day and lamps at night. Also: cars whose driver's door opens, pedestrian lights, a cinema front, **films playing on screens** and **seamless loops** (`"loop": true`, good for Shorts). Use the 2.5D sets only for what has no 3D version (farm, space, other rooms).
+- **9 real 3D worlds** (town, countryside, forest, autumn, mountains with lake, road, beach, desert, snow) with realistic light, vegetation, water and detailed cars, finished like an illustration while the cast stays 2D. **Use them by default for outdoor scenes** (spec §6a: `"bg": { "world": "forest" }` + free camera); **7 furnished 3D rooms** (living, bedroom, kitchen, classroom, office, cafe, cinema) with window light by day and lamps at night. Also: cars whose driver's door opens, pedestrian lights, a cinema front, **films playing on screens** and **seamless loops** (`"loop": true`, good for Shorts). Use the 2.5D sets only if the user asks for a simpler look.
+- **A construction kit for everything else** (`references/build.md`): any building, village, vehicle, boat, machine, monument, planet, room or object is described as a list of parts in `spec.json` (25 shapes, 45 materials, hinges, spinning and swinging parts), plus ready-made houses, 35 animals that walk, swim and fly, and 8 more lands (jungle, savanna, sea, island, underwater, moon, mars, custom).
 - Camera: dolly/zoom, pan, orbit (yaw), pitch, roll, shake, zoom *punches* on beats and a subtle handheld drift, all keyframed, with real parallax.
 - Light and camera finish: six light presets (`day`, `morning`, `gold` sunset, `blue` dusk, `night`, `overcast`) that change the sky, haze and cast shadows, plus a post pass with glow, sun glow, colour grade, split toning, vignette and grain. Set `"light"` at the top level or per scene (spec §6b).
 - Titles that bounce in, breathe and pop out on their own; words that pop in one by one; captions that pop per chunk with the spoken word highlighted and enlarged; transitions (cut, fade, slide, iris, wipe).
 
-Read `references/spec.md` before writing a spec. Audio options are in `references/audio.md`.
+**Whatever the user asks for, make it.** If the place or thing is not in the catalogue, build it with the kit, in the same look; do not tell the user it is not available and do not replace it without saying so. The format stays the same: the 2D cartoon cast with outlines inside an illustrated 3D world.
+
+Read `references/spec.md` before writing a spec, and `references/build.md` whenever the script needs a place, building, animal or object that is not listed there. Audio options are in `references/audio.md`.
 
 ## Where this runs: check once per session
 
@@ -75,7 +78,7 @@ Both voice paths write `audio/voice.wav` and `audio/timeline.json` (start/end of
 
 ### 4. Storyboard → spec.json
 
-Plan scenes before writing JSON: for every line decide where we are, who is on screen, what they do, what text appears and what the camera does. Then write `<p>/spec.json`. What makes it feel animated rather than a slideshow:
+List every place, building, animal and object the script names, and decide for each one: catalogue, or built with the kit (check each built model with a still of its own before going on). Plan scenes before writing JSON: for every line decide where we are, who is on screen, what they do, what text appears and what the camera does. Then write `<p>/spec.json`. What makes it feel animated rather than a slideshow:
 
 - **Change something every 2–4 s in shorts, every 4–8 s in long form**: a new scene, a camera move, a pose/expression change, a prop popping in, a title.
 - Tie scenes to narration with `"lines": [a, b]` and time actions with line references (`"L3"`, `"L3+0.4"`, `"L3.end"`), so timing follows the real voice.

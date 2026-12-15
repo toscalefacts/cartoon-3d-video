@@ -69,6 +69,7 @@ function resolveSpec(raw, projectDir, o) {
     for (const l of s.layers || []) {
       for (const k of ['at', 'until']) if (l[k] != null) l[k] = rel(s, l[k]);
       for (const arr of [l.move, l.poses, l.exprs]) if (arr) arr.forEach((kf) => { kf.t = rel(s, kf.t); });
+      const inner = (o) => { if (Array.isArray(o)) o.forEach(inner); else if (o && typeof o === 'object') { if (typeof o.t === 'string') o.t = rel(s, o.t); Object.values(o).forEach(inner); } }; for (const k of ['parts', 'front', 'back', 'left', 'right', 'door']) inner(l[k]); // line references inside models
       if (Array.isArray(l.talk)) l.talk = l.talk.map((w) => {
         if (typeof w === 'string' && /^L\d+$/.test(w)) { const L = timeline[+w.slice(1)]; return [L.start - s.start, L.end - s.start]; }
         return Array.isArray(w) ? w.map((x) => rel(s, x)) : w;
@@ -201,8 +202,8 @@ async function main() {
       partOut = path.join(partsDir, `part_${String(i).padStart(3, '0')}of${String(n).padStart(3, '0')}.mp4`);
     }
     // furnished rooms need about 2 GB of video memory per worker: one at a time is faster than a full card
-    const rooms = (spec.scenes || []).some((c) => /^(living|livingroom|bedroom|kitchen|classroom|school|office|cafe|coffee|cinema)$/.test(c.bg?.world || ''));
-    const defW = gpu ? Math.min(rooms ? 1 : 3, Math.floor(os.cpus().length / 4)) : Math.min(4, Math.floor(os.cpus().length / 2));
+    const rooms = (spec.scenes || []).some((c) => /^(living|livingroom|bedroom|kitchen|classroom|school|office|cafe|coffee|cinema|room)$/.test(c.bg?.world || '')), places = new Set((spec.scenes || []).map((c) => c.bg?.world && JSON.stringify([c.bg, c.light]))).size;
+    const defW = gpu ? Math.min(rooms ? 1 : places > 3 ? 2 : 3, Math.floor(os.cpus().length / 4)) : Math.min(4, Math.floor(os.cpus().length / 2));
     const workers = Math.max(1, Math.min(parseInt(o.workers || Math.max(1, defW), 10), Math.ceil((f1 - f0) / 30)));
     console.log(`rendering ${f1 - f0} frames at ${spec.width}x${spec.height}${spec.outWidth !== spec.width ? ` (upscaled to ${spec.outWidth}x${spec.outHeight})` : ''}, ${workers} worker(s), ${gpu ? 'GPU' : 'software'} WebGL`);
     const per = Math.ceil((f1 - f0) / workers);
