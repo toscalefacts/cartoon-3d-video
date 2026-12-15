@@ -1,0 +1,559 @@
+{
+ "format": "vertical",
+ "style": "cartoon",
+ "light": "day",
+ "duration": 16,
+ "audio": {
+  "music": "audio/music.wav",
+  "sfx": [
+   {
+    "t": 5.6,
+    "name": "click"
+   },
+   {
+    "t": 6.7,
+    "name": "thud"
+   },
+   {
+    "t": 10.5,
+    "name": "click"
+   }
+  ]
+ },
+ "scenes": [
+  {
+   "start": 0,
+   "end": 2.5,
+   "bg": {
+    "world": "town",
+    "seed": 7,
+    "walk": true,
+    "clear": [
+     {
+      "side": 1,
+      "from": 7.6,
+      "to": 15.6
+     }
+    ]
+   },
+   "camera": [
+    {
+     "t": -3,
+     "pos": [
+      11.2,
+      1.2,
+      -65.1
+     ],
+     "look": [
+      14.7,
+      1.7,
+      -77.1
+     ],
+     "fov": 44
+    },
+    {
+     "t": 2.5,
+     "pos": [
+      11.2,
+      1.2,
+      -50.25
+     ],
+     "look": [
+      14.7,
+      1.7,
+      -62.25
+     ],
+     "fov": 44,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "model": "cinema",
+     "x": 19.3,
+     "y": -1.81,
+     "z": 30,
+     "ry": -90,
+     "w": 8.6,
+     "sign": "CINE",
+     "show": "HOY: ANIMACIÓN 3D"
+    },
+    {
+     "model": "pedlight",
+     "x": -12.9,
+     "y": -1.81,
+     "z": -12.4,
+     "ry": 90,
+     "state": "red"
+    },
+    {
+     "preset": "dani",
+     "exprs": [
+      {
+       "t": -3,
+       "expr": "happy"
+      }
+     ],
+     "x": 14.9,
+     "y": -1.81,
+     "z": -69,
+     "poses": [
+      {
+       "t": -3,
+       "pose": "walk"
+      },
+      {
+       "t": 0,
+       "pose": "wave"
+      }
+     ],
+     "move": [
+      {
+       "t": -3,
+       "z": -77.1
+      },
+      {
+       "t": 2.5,
+       "z": -62.25,
+       "ease": "linear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "start": 2.5,
+   "end": 5,
+   "bg": {
+    "world": "town",
+    "seed": 7,
+    "walk": true,
+    "clear": [
+     {
+      "side": 1,
+      "from": 7.6,
+      "to": 15.6
+     }
+    ]
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      -4.5,
+      4.2,
+      -14.6
+     ],
+     "look": [
+      -12.9,
+      4.7,
+      -12.5
+     ],
+     "fov": 36
+    },
+    {
+     "t": "end",
+     "pos": [
+      -6.2,
+      4.4,
+      -14
+     ],
+     "look": [
+      -12.9,
+      4.9,
+      -12.5
+     ],
+     "fov": 32
+    }
+   ],
+   "layers": [
+    {
+     "model": "cinema",
+     "x": 19.3,
+     "y": -1.81,
+     "z": 30,
+     "ry": -90,
+     "w": 8.6,
+     "sign": "CINE",
+     "show": "HOY: ANIMACIÓN 3D"
+    },
+    {
+     "model": "pedlight",
+     "x": -12.9,
+     "y": -1.81,
+     "z": -12.4,
+     "ry": 90,
+     "state": "red"
+    }
+   ]
+  },
+  {
+   "start": 5,
+   "end": 8,
+   "bg": {
+    "world": "town",
+    "seed": 7,
+    "walk": true,
+    "clear": [
+     {
+      "side": 1,
+      "from": 7.6,
+      "to": 15.6
+     }
+    ]
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      13,
+      1.9,
+      -4.2
+     ],
+     "look": [
+      0,
+      1,
+      -5.7
+     ],
+     "fov": 38
+    },
+    {
+     "t": "end",
+     "pos": [
+      12.6,
+      1.7,
+      -4
+     ],
+     "look": [
+      1.6,
+      1.2,
+      -5.9
+     ],
+     "fov": 37
+    }
+   ],
+   "layers": [
+    {
+     "model": "cinema",
+     "x": 19.3,
+     "y": -1.81,
+     "z": 30,
+     "ry": -90,
+     "w": 8.6,
+     "sign": "CINE",
+     "show": "HOY: ANIMACIÓN 3D"
+    },
+    {
+     "model": "pedlight",
+     "x": -12.9,
+     "y": -1.81,
+     "z": -12.4,
+     "ry": 90,
+     "state": "red"
+    },
+    {
+     "model": "car",
+     "door": [
+      {
+       "t": 0,
+       "a": 0
+      },
+      {
+       "t": 0.6,
+       "a": 0
+      },
+      {
+       "t": 0.95,
+       "a": -66
+      },
+      {
+       "t": 1.4,
+       "a": -66
+      },
+      {
+       "t": 1.7,
+       "a": 0
+      }
+     ],
+     "x": -3.4,
+     "z": -6,
+     "ry": -90,
+     "color": "#2f9fb8",
+     "lights": true
+    },
+    {
+     "preset": "dani",
+     "exprs": [
+      {
+       "t": -3,
+       "expr": "happy"
+      }
+     ],
+     "x": -2.46,
+     "y": -1.2600000000000002,
+     "z": -5.74,
+     "scale": 0.545,
+     "poses": [
+      {
+       "t": 0,
+       "pose": "hold"
+      },
+      {
+       "t": 0.85,
+       "pose": "idle"
+      },
+      {
+       "t": 1.8,
+       "pose": "wave"
+      }
+     ],
+     "move": [
+      {
+       "t": 0.85,
+       "x": -2.46,
+       "y": -1.2600000000000002,
+       "z": -5.74,
+       "scale": 0.545
+      },
+      {
+       "t": 1.15,
+       "x": -0.2,
+       "y": -1.85,
+       "scale": 0.85,
+       "ease": "linear"
+      },
+      {
+       "t": 1.45,
+       "x": 2.6,
+       "y": -2.2,
+       "z": -6.2,
+       "scale": 1,
+       "ease": "out"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "start": 8,
+   "end": 9.5,
+   "bg": {
+    "world": "town",
+    "seed": 7,
+    "walk": true,
+    "clear": [
+     {
+      "side": 1,
+      "from": 7.6,
+      "to": 15.6
+     }
+    ]
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      -9,
+      2.5,
+      25
+     ],
+     "look": [
+      18,
+      8.2,
+      30.5
+     ],
+     "fov": 56
+    },
+    {
+     "t": "end",
+     "pos": [
+      -1,
+      2.2,
+      32.5
+     ],
+     "look": [
+      18,
+      5.6,
+      30.3
+     ],
+     "fov": 44
+    }
+   ],
+   "layers": [
+    {
+     "model": "cinema",
+     "x": 19.3,
+     "y": -1.81,
+     "z": 30,
+     "ry": -90,
+     "w": 8.6,
+     "sign": "CINE",
+     "show": "HOY: ANIMACIÓN 3D"
+    },
+    {
+     "model": "pedlight",
+     "x": -12.9,
+     "y": -1.81,
+     "z": -12.4,
+     "ry": 90,
+     "state": "red"
+    },
+    {
+     "preset": "dani",
+     "exprs": [
+      {
+       "t": -3,
+       "expr": "happy"
+      }
+     ],
+     "x": 14,
+     "y": -1.81,
+     "z": 29.4,
+     "move": [
+      {
+       "t": 0,
+       "x": 14
+      },
+      {
+       "t": 1.4,
+       "x": 20
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "start": 9.5,
+   "end": 12.5,
+   "bg": {
+    "world": "cinema",
+    "lamps": 5,
+    "bounce": 1.5
+   },
+   "light": "night",
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      0.5,
+      3.6,
+      16.5
+     ],
+     "look": [
+      0.4,
+      4.8,
+      -10.1
+     ],
+     "fov": 45
+    },
+    {
+     "t": 1.4,
+     "pos": [
+      0.4,
+      3.6,
+      15.5
+     ],
+     "look": [
+      0.4,
+      4.8,
+      -10.1
+     ],
+     "fov": 44
+    },
+    {
+     "t": "end",
+     "pos": [
+      0,
+      5.86,
+      7.02
+     ],
+     "look": [
+      0,
+      5.86,
+      -10.13
+     ],
+     "fov": 40
+    }
+   ],
+   "layers": [
+    {
+     "video": "film.mp4",
+     "t0": 10.5,
+     "x": 0,
+     "y": 5.86,
+     "z": -10.13,
+     "w": 7.02,
+     "h": 12.48
+    },
+    {
+     "video": "film.mp4",
+     "t0": 10.5,
+     "screen": true,
+     "opacity": 0,
+     "move": [
+      {
+       "t": 2.7,
+       "opacity": 0
+      },
+      {
+       "t": 2.95,
+       "opacity": 1,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "preset": "dani",
+     "exprs": [
+      {
+       "t": -3,
+       "expr": "happy"
+      }
+     ],
+     "x": 3.1,
+     "y": -0.93,
+     "z": -5.6,
+     "poses": [
+      {
+       "t": 0,
+       "pose": "point"
+      }
+     ],
+     "move": [
+      {
+       "t": 1.6,
+       "x": 3.1
+      },
+      {
+       "t": 2.2,
+       "x": 6.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "start": 12.5,
+   "end": 14.5,
+   "bg": "studio",
+   "camera": [
+    {
+     "t": 0,
+     "zoom": 1
+    }
+   ],
+   "layers": [
+    {
+     "video": "film.mp4",
+     "t0": 10.5,
+     "screen": true
+    }
+   ]
+  },
+  {
+   "start": 14.5,
+   "end": 16,
+   "loop": true
+  }
+ ]
+}

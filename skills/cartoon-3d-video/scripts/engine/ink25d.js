@@ -101,6 +101,12 @@ function makeLayer(d, idx, sceneSeed) {
     const mdl = makeModel(d, FLOOR);
     return { d, type: 'model', model: mdl, mesh: mdl.group, tex: [], canv: [], id: d.id || 'model-' + idx, seed: idx, box: { w: 1, h: 1 }, anchor: 'bottom' };
   }
+  if (d.video) { // a film on a screen: render.mjs turns the mp4 into numbered frames; plays from video time `t0`
+    const c = document.createElement('canvas'); const asp = d.screen ? W / H : d.w / d.h; c.width = Math.round(asp < 1 ? 1920 * asp : 1920); c.height = Math.round(asp < 1 ? 1920 : 1920 / asp); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const w = d.screen ? VW * 2 : d.w, h = d.screen ? 10 : d.h;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false, transparent: !!d.screen, depthTest: !d.screen })); if (d.screen) mesh.renderOrder = -50; mesh.userData.noAO = true;
+    return { d, type: 'video', mesh, tex: [t], canv: [c], id: d.id || 'video-' + idx, seed: idx, screen: !!d.screen, box: { w, h }, anchor: 'center' };
+  }
   const type = layerType(d);
   let box, anchor = 'bottom', animated = false, draw;
   if (type === 'character') {
@@ -243,9 +249,21 @@ function timeline(list, single, ts, key) {
 
 const LOOP_POSES = new Set(['wave', 'cheer', 'explain']);
 
+// films: frames are fetched just before they are needed
+const films = new Map();
+function videoFrame(d, t) { return clamp(Math.floor((t - d.t0) * (d.fps || 30) + 1e-4), 0, d.count - 1) + 1; }
+async function loadFilms(t) {
+  const sc = spec.scenes[sceneIndexAt(t)];
+  for (const d of sc.layers || []) if (d.video) {
+    const n = videoFrame(d, t), key = `${d.video}/${n}`; if (films.has(key)) continue;
+    const im = new Image(); im.src = `/project/${d.video}/${String(n).padStart(4, '0')}.jpg`; await im.decode(); films.set(key, im);
+    while (films.size > 8) films.delete(films.keys().next().value);
+  }
+}
+
 function updateLayer(L, ts, tAbs, frame) {
   if (L.type === 'model') {
-    const d = L.d, at = d.at ?? 0, until = d.until ?? Infinity;
+    const d = L.d, at = d.at ?? Math.min(0, ts), until = d.until ?? Infinity;
     L.mesh.visible = ts >= at && ts <= until;
     const base = { x: d.x ?? 0, y: d.y ?? FLOOR, z: d.z ?? 0, ry: d.ry ?? 0, rx: d.rx ?? 0, rz: d.rz ?? 0, scale: d.scale ?? 1 };
     const p = sampleKeys(d.move, ts, base);
@@ -253,9 +271,19 @@ function updateLayer(L, ts, tAbs, frame) {
     L.model.update({ x: p.x, z: p.z, ts, dt: 1 / FPS });
     return;
   }
+  if (L.type === 'video') {
+    const d = L.d, p = sampleKeys(d.move, ts, { x: d.x ?? 0, y: d.y ?? 0, z: d.z ?? 0, opacity: d.opacity ?? 1 });
+    L.mesh.visible = ts >= (d.at ?? -1e9) && p.opacity > 0; L.mesh.position.set(p.x, p.y, d.screen ? 0 : p.z); L.mesh.material.opacity = p.opacity;
+    const n = videoFrame(d, tAbs), on = tAbs >= d.t0, age = tAbs - d.t0, key = `${n}|${on}|${age < 0.6 ? frame : ''}`; if (key === L.lastKey || !L.mesh.visible) return; L.lastKey = key;
+    const c = L.canv[0], x = c.getContext('2d'), im = films.get(`${d.video}/${n}`); const cw = c.width, ch = c.height; x.globalAlpha = 1; x.fillStyle = '#0b0c12'; x.fillRect(0, 0, cw, ch);
+    if (on && im) { x.globalAlpha = clamp(age / 0.25, 0, 1); const k = Math.max(cw / im.width, ch / im.height); x.drawImage(im, (cw - im.width * k) / 2, (ch - im.height * k) / 2, im.width * k, im.height * k); }
+    const a = on ? clamp(1 - age / 0.45, 0, 1) : 1; // play button, vanishing as it starts
+    if (a > 0 && d.button !== false) { x.save(); x.translate(cw / 2 - 540, ch / 2 - 960); const s = 1 + (1 - a) * 0.5; x.globalAlpha = a; x.fillStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.arc(540, 960, 230 * s, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(540 - 80 * s, 960 - 120 * s); x.lineTo(540 + 130 * s, 960); x.lineTo(540 - 80 * s, 960 + 120 * s); x.fill(); x.restore(); }
+    x.globalAlpha = 1; L.tex[0].needsUpdate = true; return;
+  }
   const d = L.d, isText = L.type === 'text' && CLEAN;
   // titles animate in by default (also at the start of a scene) and leave just before the scene ends
-  const at = d.at ?? (isText ? 0.15 : 0);
+  const at = d.at ?? (isText ? 0.15 : Math.min(0, ts));
   const until = d.until ?? (isText && d.stay !== true && L.sceneDur ? Math.max(at + 0.6, L.sceneDur - 0.35) : Infinity);
   const enter = d.enter || (isText ? 'bounce' : at > 0 ? 'pop' : 'none'), exit = d.exit || (until < Infinity ? 'pop' : 'none');
   const ED = d.enterDur ?? 0.45, XD = d.exitDur ?? 0.35;
@@ -320,9 +348,9 @@ function updateLayer(L, ts, tAbs, frame) {
     const running = pose.cur === 'run' || speed > 4;
     st = {
       ...st, t: t2, pose: pose.cur || 'idle', prevPose: pose.prev, blend: clamp(pose.since / 0.3, 0, 1),
-      expr: expr.cur || 'neutral', mouth: talkAmp(d, ts, tAbs, frame), sweat: d.sweat,
+      expr: expr.cur || 'neutral', mouth: talkAmp(d, ts, tAbs, frame + LOOPF), sweat: d.sweat,
       moving, running, walkPhase: moving ? Math.floor(t2 * (running ? 2.6 : 1.7) * 12) / 12 : 0,
-      blink: ((tAbs + h / 97) % period) < 0.13,
+      blink: ((((tAbs + h / 97) % period) + period) % period) < 0.13,
     };
     // acting on top of the drawing: a small 'take' when the expression changes, a settle on pose changes,
     // a gentle sway while speaking and eyes that dart now and then
@@ -330,7 +358,7 @@ function updateLayer(L, ts, tAbs, frame) {
     if (pose.prev != null && pose.since < 0.25) sy *= 1 - 0.035 * Math.sin((Math.PI * pose.since) / 0.25);
     const speaking = d.talk && (d.talk === true || windowsOf(d.talk).some(([a, b]) => ts >= a && ts <= b));
     if (speaking && !moving) { rot += Math.sin(tAbs * 2.2 + ph) * 1.1; sy *= 1 + st.mouth * 0.012; }
-    const dart = Math.floor(tAbs / 1.9 + h / 37) % 5;
+    const dart = ((Math.floor(tAbs / 1.9 + h / 37) % 5) + 5) % 5;
     st.look = dart === 1 ? -0.03 : dart === 3 ? 0.025 : 0;
     key = [st.pose, st.prevPose, Math.round(st.blend * 6), st.expr, st.mouth, st.blink, st.walkPhase, st.look,
       LOOP_POSES.has(st.pose) || (st.prevPose && st.blend < 1) ? frame >> 1 : 0, Math.floor(t2 * 5)].join('|');
@@ -422,7 +450,7 @@ function buildWorld(scene, S, i, light) {
 }
 
 function buildScene(i) {
-  const S = spec.scenes[i];
+  let S = spec.scenes[i]; if (S.loop) { S = { ...spec.scenes[0], loop: true, start: S.start, end: S.end }; i = 0; }
   const scene = new THREE.Scene();
   const seed = hashStr('scene' + i);
   let setLayers = [], clear, outdoor = false;
@@ -594,8 +622,9 @@ function transitionState(t) {
     const type = tr.type || tr, dur = tr.dur || (type === 'fade' ? 0.5 : 0.7), b = sc[i].start;
     if (t >= b - dur / 2 && t < b + dur / 2) return { type, p: (t - (b - dur / 2)) / dur, color: tr.color, i };
   }
-  if (spec.fadeIn !== false && t < 0.35) return { type: 'fade', p: 0.5 + t / 0.7, color: CLEAN ? '#000' : undefined };
-  if (spec.fadeOut !== false && t > spec.duration - 0.45) return { type: 'fade', p: 0.5 - (spec.duration - t) / 0.9, color: CLEAN ? '#000' : undefined };
+  const loops = sc.some((s) => s.loop);
+  if (!loops && spec.fadeIn !== false && t < 0.35) return { type: 'fade', p: 0.5 + t / 0.7, color: CLEAN ? '#000' : undefined };
+  if (!loops && spec.fadeOut !== false && t > spec.duration - 0.45) return { type: 'fade', p: 0.5 - (spec.duration - t) / 0.9, color: CLEAN ? '#000' : undefined };
   return null;
 }
 
@@ -639,8 +668,12 @@ function drawOverlay(t, frame) {
 
 // ---------------------------------------------------------------- main
 let scrCam; // fixed camera for screen-space titles
+let LOOPF = 0;
 function renderAt(t, frame) {
-  const i = sceneIndexAt(t), sc = getScene(i), ts = t - sc.start;
+  const i = sceneIndexAt(t), sc = getScene(i), t00 = t, f00 = frame;
+  // a `loop` scene is the run-up to the first frame: the first scene seen at negative times, so the end meets the start
+  LOOPF = sc.S.loop ? Math.round(spec.duration * FPS) : 0; if (LOOPF) { t = (frame - LOOPF) / FPS; frame -= LOOPF; }
+  const ts = LOOPF ? t : t - sc.start;
   updateCamera(sc, ts);
   sc.layers.forEach((L) => updateLayer(L, ts, t, frame));
   if (LOOK) {
@@ -663,7 +696,7 @@ function renderAt(t, frame) {
     renderer.render(sc.scene, camera);
   }
   renderer.render(sc.screenScene, scrCam);
-  drawOverlay(t, frame);
+  drawOverlay(t00, f00);
   renderer.render(ovScene, ovCam);
 }
 
@@ -702,7 +735,7 @@ async function init() {
 }
 
 window.__frame = async (f, quality = 0.92) => {
-  renderAt(f / FPS, f);
+  await loadFilms(f / FPS); renderAt(f / FPS, f);
   return renderer.domElement.toDataURL('image/jpeg', quality);
 };
 window.__errors = [];

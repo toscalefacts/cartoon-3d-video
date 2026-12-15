@@ -102,13 +102,13 @@ export function makeCar(d, env = { night: 0 }) {
   for (const s of [-1, 1]) { nose(XR, s * 0.36, s * 0.83, tl - 0.075, tl + 0.045, 0.004, black, 18); nose(XR, s * 0.37, s * 0.82, tl - 0.066, tl + 0.036, 0.010, red, 18); nose(XR, s * 0.47, s * 0.60, tl - 0.034, tl - 0.012, 0.014, plateM, 8); nose(XR, s * 0.62, s * 0.78, tl - 0.034, tl - 0.012, 0.014, orange, 8); nose(XR, s * 0.62, s * 0.78, 0.36 + U, 0.385 + U, 0.008, red, 8); put(chrome, new THREE.TorusGeometry(0.042, 0.009, 8, 24).scale(1.35, 1, 1).rotateY(Math.PI / 2).translate(XR + 0.06, 0.265 + U, s * 0.5)); put(seam, new THREE.CircleGeometry(0.04, 20).scale(1.35, 1, 1).rotateY(-Math.PI / 2).translate(XR + 0.065, 0.265 + U, s * 0.5)); }
   nose(XR, -0.35, 0.35, tl + 0.005, tl + 0.022, 0.008, chrome, 16); nose(XR, -0.72, 0.72, 0.24 + U, 0.34 + U, 0.006, plastic, 24); nose(XR, -0.84, 0.84, 0.425 + U, 0.431 + U, 0.003, seam, 28);
   // --- sides: door seams, handles, sills, fuel flap, indicator
-  const bl = T.gh.belt, xd = [0.98, 0.02, -0.92];
+  const bl = T.gh.belt, DX = d.door ? -0.27 : 0.02, xd = [0.98, DX, -0.92];
   for (const s of [-1, 1]) {
     const yb = 0.30 + U, yt = bl - 0.02;
     strip(s, [[xd[0], yt], [xd[0] + 0.02, 0.62 + U], [xd[0] - 0.05, yb]], 0.009, seam); strip(s, [[xd[1], yt], [xd[1] - 0.01, yb]], 0.009, seam);
     strip(s, [[-1.02, yt], [-0.98, 0.80 + U], [-0.90, 0.62 + U], [-0.86, yb]], 0.009, seam); strip(s, [[xd[0] - 0.05, yb], [-0.86, yb]], 0.009, seam);
     strip(s, [[0.90, 0.245 + U], [-0.86, 0.245 + U]], 0.05, plastic, 0.006);
-    for (const hx of [0.16, -0.76]) { strip(s, [[hx - 0.09, 0.835 + U], [hx + 0.09, 0.835 + U]], 0.045, seam, 0.001); strip(s, [[hx - 0.085, 0.842 + U], [hx + 0.085, 0.842 + U]], 0.024, chrome, 0.022); }
+    for (const hx of [DX + 0.14, -0.76]) { strip(s, [[hx - 0.09, 0.835 + U], [hx + 0.09, 0.835 + U]], 0.045, seam, 0.001); strip(s, [[hx - 0.085, 0.842 + U], [hx + 0.085, 0.842 + U]], 0.024, chrome, 0.022); }
     if (s > 0) { const q = [[-1.52, 0.80], [-1.38, 0.80], [-1.38, 0.90], [-1.52, 0.90], [-1.52, 0.80]].map(([a, b]) => [a, b + U]); strip(s, q, 0.006, seam); }
     strip(s, [[1.63, 0.70 + U], [1.70, 0.70 + U]], 0.018, orange, 0.004);
     // black arch lips
@@ -139,13 +139,47 @@ export function makeCar(d, env = { night: 0 }) {
   if (d.type === 'taxi') { put(plateM, new THREE.BoxGeometry(0.14, 0.12, 0.46).translate(-0.25, G.roof + 0.08, 0)); put(black, new THREE.BoxGeometry(0.2, 0.025, 0.5).translate(-0.25, G.roof + 0.015, 0)); }
   patch((u, v) => { const p = shell(u * 3.9999, 0), k = 0.94 * (1 - v), cx = gi[0]; return [cx + (p[0] - cx) * k, G.belt + 0.008 + (Math.max(G.belt, top(cx + (p[0] - cx) * k)) + 0.012 - G.belt) * sstep(0, 0.16, v), p[2] * k]; }, 60, 6, plastic, [gi[0], -5, 0]);
   // --- cabin: floor, dashboard, steering wheel, seats with headrests
-  put(plastic, new THREE.BoxGeometry(2.3, 0.05, 1.45).translate(-0.3, G.belt - 0.28, 0)); put(plastic, new THREE.BoxGeometry(0.40, 0.13, 1.16).translate(G.f0 - 0.56, G.belt + 0.03, 0));
-  put(plastic, new THREE.TorusGeometry(0.17, 0.018, 8, 26).rotateY(Math.PI / 2).rotateZ(-0.4).translate(G.f0 - 0.80, G.belt + 0.12, -0.34));
+  if (!d.door) put(plastic, new THREE.BoxGeometry(2.3, 0.05, 1.45).translate(-0.3, G.belt - 0.28, 0));
+  else { // real footwell behind the door: floor, tunnel, bulkhead, rear panel, seat cushion
+    put(plastic, new THREE.BoxGeometry(2.0, 0.04, 1.5).translate(-0.1, 0.33 + U, 0)); put(plastic, new THREE.BoxGeometry(2.0, 0.5, 0.2).translate(-0.1, 0.56 + U, 0.02)); put(plastic, new THREE.BoxGeometry(0.04, 0.62, 1.6).translate(0.98, 0.62 + U, 0)); put(plastic, new THREE.BoxGeometry(0.04, 0.6, 1.5).translate(-0.62, 0.6 + U, 0)); put(plastic, new THREE.BoxGeometry(2.0, 0.04, 0.8).translate(-0.1, 0.66 + U, 0.4));
+    put(plastic, new THREE.BoxGeometry(1.7, 0.6, 0.03).translate(0.15, 0.62 + U, 0.74)); put(plastic, new THREE.BoxGeometry(0.5, 0.03, 1.5).translate(0.8, G.belt - 0.03, 0)); put(plastic, new THREE.BoxGeometry(1.3, 0.03, 1.5).translate(-1.1, G.belt - 0.03, 0));
+    for (const z of [-0.36, 0.36]) put(seatM, new THREE.BoxGeometry(0.5, 0.2, 0.48).translate(0.14, 0.46 + U, z)); put(seatM, new THREE.BoxGeometry(0.14, 0.5, 0.48).rotateZ(0.2).translate(-0.12, 0.72 + U, -0.36));
+  } put(plastic, new THREE.BoxGeometry(0.40, 0.13, 1.16).translate(G.f0 - 0.56, G.belt + 0.03, 0));
+  put(d.door ? seatM : plastic, new THREE.TorusGeometry(0.17, 0.018, 8, 26).rotateY(Math.PI / 2).rotateZ(-0.4).translate(G.f0 - 0.80, G.belt + 0.12, -0.34));
   for (const [sx, n] of [[0.02, 2], [-0.88, 3]]) for (let i = 0; i < n; i++) { const z = n === 2 ? (i ? 0.34 : -0.34) : (i - 1) * 0.40, w = n === 2 ? 0.46 : 0.39, t = new THREE.BoxGeometry(0.13, 0.56, w, 1, 1, 1).rotateZ(0.2).translate(sx - 0.1, G.belt - 0.0, z); put(seatM, t); put(seatM, new THREE.SphereGeometry(1, 14, 10).scale(0.055, 0.085, 0.12).translate(sx - 0.17, G.belt + 0.33, z)); }
   // --- underside and wheel housings
   put(seam, new THREE.BoxGeometry(XF - XR - 0.5, 0.28, 1.1).translate((XF + XR) / 2, 0.38 + U, 0));
   for (const c of T.WB) for (const s of [-1, 1]) put(seam, new THREE.CylinderGeometry(AR + 0.005, AR + 0.005, 0.26, 28, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(c, WR, s * 0.65).scale(1, 1, 1));
   seam.side = THREE.DoubleSide;
+  let doorG = null;
+  if (d.door) {
+    const yb = 0.31 + U, yt = G.belt + 0.004, regions = [[[-0.27, yb], [0.955, yb], [0.955, yt], [-0.27, yt]], [[-0.27, yt], [0.69, yt], [0.075, G.roof - 0.07], [-0.345, G.roof - 0.07]]], HX = 0.955, HZ = -0.86;
+    const cut = (poly, a, b) => { // split a polygon of [x,y,z,nx,ny,nz] by the line a->b (left side = inside, counter-clockwise regions)
+      const f = (p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), In = [], Out = [];
+      for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], fp = f(p), fq = f(q); (fp >= 0 ? In : Out).push(p); if ((fp >= 0) !== (fq >= 0)) { const t = fp / (fp - fq), m = p.map((v, k) => v + (q[k] - v) * t); In.push(m); Out.push(m); } }
+      return [In, Out];
+    };
+    doorG = new THREE.Group(); doorG.position.set(HX * M, 0, HZ * M); g.add(doorG);
+    const emit = (o, poly) => { for (let i = 1; i < poly.length - 1; i++) for (const q of [poly[0], poly[i], poly[i + 1]]) { o.p.push(q[0], q[1], q[2]); o.n.push(q[3], q[4], q[5]); } };
+    for (const k of Object.keys(buf)) {
+      const e = buf[k]; if (e.mat === seatM || e.mat === led || e.mat === lens || e.mat === alloy || e.mat === red) continue;
+      const keep = { p: [], n: [] }, door = { p: [], n: [] };
+      for (let i = 0; i < e.p.length; i += 9) {
+        const tri = [0, 3, 6].map((j) => [e.p[i + j], e.p[i + j + 1], e.p[i + j + 2], e.n[i + j], e.n[i + j + 1], e.n[i + j + 2]]), cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, cz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3;
+        if (cz < -0.85 && cy > G.belt + 0.025 && cx > 0.6 && cx < 0.86) { emit(door, tri); continue; } // mirror
+        const big = Math.max(Math.hypot(...[0, 1, 2].map((q) => tri[0][q] - tri[1][q])), Math.hypot(...[0, 1, 2].map((q) => tri[0][q] - tri[2][q])));
+        if ((e.mat === body || e.mat === plastic) && big < 0.2 && Math.abs(tri[0][4]) > 0.45 && cy > G.belt - 0.12 && cy < G.belt + 0.12 && cz > -0.71 && cz < -0.08 && cx > -0.45 && cx < 0.9) continue; // the closed shelf under the windows
+        if (cz > (cy < G.belt ? -0.71 : -0.5) || cx < -0.6 || cx > 1.3) { emit(keep, tri); continue; }
+        let rest = [tri]; for (const R of regions) { const next = []; for (let poly of rest) { for (let j = 0; j < R.length && poly.length > 2; j++) { const [In, Out] = cut(poly, R[j], R[(j + 1) % R.length]); if (Out.length > 2) next.push(Out); poly = In; } if (poly.length > 2) emit(door, poly); } rest = next; } rest.forEach((q) => emit(keep, q));
+      }
+      e.p = keep.p; e.n = keep.n;
+      if (door.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(door.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(door.n, 3)); geo.translate(-HX, 0, -HZ); geo.scale(M, M, M); const mt = e.mat.clone(); mt.side = THREE.DoubleSide; const m = new THREE.Mesh(geo, mt); m.castShadow = !mt.transparent; m.receiveShadow = true; if (mt.transparent) { m.renderOrder = 5; mt.depthWrite = false; } doorG.add(m); }
+    }
+    // inner trim, edge and armrest
+    const trim = mk({ color: '#2b2e33', roughness: 0.8, side: THREE.DoubleSide }), bx = (w, h, dd, x, y, z, mt = trim) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w * M, h * M, dd * M), mt); m.position.set((x - HX) * M, y * M, (z - HZ) * M); m.castShadow = true; doorG.add(m); };
+    bx(1.19, G.belt - yb - 0.05, 0.05, 0.342, (G.belt + yb) / 2 - 0.02, -0.80); bx(0.5, 0.06, 0.09, 0.4, 0.74 + U, -0.745, black); bx(0.16, 0.03, 0.02, 0.72, 0.84 + U, -0.76, chrome);
+    glass.depthWrite = false;
+  }
   for (const k of Object.keys(buf)) { const e = buf[k], geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(e.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(e.n, 3)); geo.scale(M, M, M); const m = add(geo, e.mat, !e.mat.transparent); if (e.mat.transparent) m.renderOrder = 5; }
 
   if (d.lights && env.night > 0.3) { const L = new THREE.SpotLight('#fff0cf', 150 * env.night, 30 * M, 0.55, 1, 1.25); L.position.set((XF + 0.1) * M, 0.75 * M, 0); L.target.position.set((XF + 16) * M, 0.1 * M, 0); g.add(L, L.target); }
@@ -166,6 +200,7 @@ export function makeCar(d, env = { night: 0 }) {
   }
   const h0 = ((d.ry || 0) * Math.PI) / 180;
   return { group: g, update(st) { // st: { x, z }; rolling comes from the position itself, so every frame can be rendered on its own
+    if (doorG) { const K = d.door, t = st.ts ?? 0; let a = K[0].a; for (let i = 1; i < K.length; i++) { const p = K[i - 1], q = K[i]; if (t >= q.t) a = q.a; else if (t > p.t) { const u = (t - p.t) / (q.t - p.t); a = p.a + (q.a - p.a) * u * u * (3 - 2 * u); break; } } doorG.rotation.y = (a * Math.PI) / 180; }
     const spin = d.spin ?? (st.x * Math.cos(h0) - st.z * Math.sin(h0)) / (WR * M);
     for (const q of wheels) q.w.rotation.z = -spin * q.s;
     for (const q of wheels) if (q.front && d.steer) q.pivot.rotation.y = (q.s < 0 ? Math.PI : 0) + (d.steer * Math.PI) / 180;

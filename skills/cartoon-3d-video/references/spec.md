@@ -150,12 +150,33 @@ Same syntax: `"bg": { "world": "living" }`. Sunlight enters through the left win
 | `classroom` (`school`) | chalkboard with a lesson, pupils' and teacher's desks, globe, map, bookcase |
 | `office` | desk with two monitors, swivel chair, shelves, sofa, city view |
 | `cafe` (`coffee`) | counter with pastries and espresso machine, menus, stools, tables, city view |
+| `cinema` | film theatre: stage, red curtains, seats, player with a red button and a vertical (9:16) screen; best with `"light": "night"`, `"lamps": 5, "bounce": 1.5` |
 
 - Extra `bg` options: `lamps` (true/false/0-1.5, to force them on or off), `view: "garden" | "city"` (outside the windows), `sun: { az, el, color, intensity }`, `bounce` (0-1.5 reflected light), `sky`.
 - Rooms are about 7 x 9 m (18 x 24 units). Keep the cast within x -3..3, z -2..3 (the back wall is at z -8; check stills for furniture in the way) and the camera at z 7..14, x -5..5, inside the room. Good start: `pos [2.5, 1.6, 10], look [0, 1, -7], fov 50`.
 - Furniture also works as a movable model in any 3D world: `{ "model": "chair", "x": 2, "z": -1, "ry": 30, "color": "#c07a4a", "size": 1 }`. Pieces: sofa, armchair, coffeetable, bookshelf, plant, floorlamp, tv, chair, stool, table, desk, officechair, bed, nightstand, wardrobe, rug, schooldesk. The front faces the camera at `ry: 0`.
 
 - Memory: rooms render with one worker by default (about 3.5 GB of RAM at 1080p). The renderer stops itself if the computer is almost out of memory. Do not raise `--workers` for rooms on a 6 GB graphics card.
+
+### Street extras: driver and opening door, pedestrian light, cinema front
+
+Coordinates below are for vertical format (FLOOR -2.2, pavement -1.81).
+
+- **Car door**: add `"door": [{ "t": 0, "a": 0 }, { "t": 0.6, "a": 0 }, { "t": 0.95, "a": -66 }, { "t": 1.4, "a": -66 }, { "t": 1.7, "a": 0 }]` to a `sedan` car (negative angles open outwards; times are scene times). It is the driver's door, which faces +x when `ry` is -90. Give the same car `"door": [{ "t": 0, "a": 0 }]` in its other scenes so it looks identical. Film it from the +x side, slightly behind the door: for a car at x -3.4, z -6, `pos [13, 1.9, -4.2], look [0, 1, -5.7], fov 38`.
+- **Driver**: a normal character at `scale` 0.545. For a sedan at (X, Z) with `ry: -90` the seat is at x = X + 0.94, z = Z + 0.26, y = FLOOR + 0.94. Give the character the same `move` as the car (with those offsets). To get out: door open, then move to x = X + 3.2, y = FLOOR + 0.35, scale 0.85, then to x = X + 6, y = FLOOR, scale 1.
+- **Pedestrian light**: `{ "model": "pedlight", "x": -12.9, "y": -1.81, "z": -12.4, "ry": 90, "state": "red" }` (`red` or `green`; faces +z at `ry: 0`).
+- **Cinema front**: `{ "model": "cinema", "x": 19.3, "y": -1.81, "z": 30, "ry": -90, "w": 8.6, "sign": "CINE", "show": "HOY: ANIMACIÓN 3D", "posters": ["MUNDOS", "CASAS"] }`, walk-in door in the middle. Free its plot in EVERY scene that shows that street: `"bg": { "world": "town", "clear": [{ "side": 1, "from": 7.6, "to": 15.6 }] }` (side 1 = +x, metres along z).
+- `"walk": true` in a town `bg` removes benches and bins from the +x pavement with z < 0, for long walking shots: character at x 14.9, camera at x 11.2 about 12 units ahead.
+
+### Films on screens
+
+`{ "video": "film.mp4", "t0": 10.5, "x": 0, "y": 5.86, "z": -10.13, "w": 7.02, "h": 12.48 }` shows a film (path relative to the project) on a flat screen facing +z. Those numbers fit the `cinema` room exactly. `t0` is the video time when it starts (line references allowed; default: the scene start); before that the screen shows a play button (`"button": false` hides it). The film has no sound. With `"screen": true` it fills the picture instead.
+
+To grow from the cinema screen to full picture: end the camera at `pos [0, 5.86, 7.02], look [0, 5.86, -10.13], fov 40`, fade in a second layer of the same film with `"screen": true` during the last 0.3 s, then cut to a scene with `"bg": "studio"` and only that full-screen layer. Keep the same `t0` in all of them.
+
+### Seamless loops
+
+End with `{ "start": 14.5, "end": 16, "loop": true }`: it shows the first scene at negative times, so the last frame runs into the first one. Give the first scene's camera and `move` keys a start before zero (e.g. `"t": -3`) and make that stretch `linear`. Fades are switched off and the music is blended over the seam by itself. For the voice, let the last line lead into the first ("...it all starts with a simple" → "Hello!"). Working example: `examples/cine-bucle` in the repository.
 
 ### Limits
 

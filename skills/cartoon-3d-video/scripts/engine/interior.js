@@ -353,6 +353,21 @@ const ROOMS = {
     for (const x of [-0.6, 0.35, 1.3, 2.25]) b.at(x, 0, -1.05, 0, () => F.stool(b)); for (const x of [-0.7, 0.7, 2.1]) b.at(x, 0, -1.75, 0, () => F.pendant(b, { H: 3.1, y: 2.12, color: '#33423f', i: 1.5, main: x > 0 && x < 1 }));
     b.at(0, 0, 1.6, 0, () => F.pendant(b, { H: 3.1, y: 2.4, color: '#33423f', i: 1.1 })); const tbl = (x, z) => b.at(x, 0, z, 0, () => { b.lathe('wood', [[0, 0], [0.36, 0], [0.37, 0.015], [0.36, 0.03], [0, 0.03]], 0, 0.71, 0, OAK).cyl('metal', 0.03, 0.03, 0.7, 0, 0.01, 0, BLACK).lathe('metal', [[0, 0.03], [0.06, 0.03], [0.22, 0.01], [0.22, 0], [0, 0]], 0, 0, 0, BLACK); F.mug(b, { x: 0.1, y: 0.74, z: 0.08, color: '#f7f3ea' }); b.at(-0.08, 0.74, -0.05, 0, () => F.pot(b, { s: 0.4, color: '#e8e0d2' })); b.at(0, 0, -0.62, 0, () => F.chair(b, { color: '#33423f', seat: '#c98b4a' })); b.at(0, 0, 0.62, PI, () => F.chair(b, { color: '#33423f', seat: '#c98b4a' })); }); tbl(-2.9, -1.1); tbl(-2.9, 1.2); tbl(3.1, 0.2); b.at(-3.5, 0, -2.85, 0, () => F.plant(b, { s: 1.15, pot: '#c8744c' })); on.R(-0.6, () => { frame(b, 'abstract', 0.7, 0.9, 0.2, 1.8); frame(b, 'sea', 0.6, 0.6, -0.7, 1.8); });
   },
+  // a small film theatre with a vertical (9:16) screen; screen picture = 2.7 x 4.8 m, centre (0, 3.1, -3.9)
+  cinema(b) {
+    const on = shell(b, { w: 9.4, back: 4, front: 8, h: 6, wall: '#5a1f2b', walls: { B: '#3a1620' }, floor: ['fabric', '#5b2630'], ceiling: '#2b1a22', trim: '#2c1218', windows: [], doors: [{ wall: 'R', u: 2.6, color: '#3a1a20' }] });
+    b.box('wood', 9.2, 0.45, 1.9, 0, 0, -3.0, '#6b4028', 0.02).box('gloss', 9.2, 0.04, 0.06, 0, 0.43, -2.04, BRASS, 0.005);
+    b.box('paint', 3.0, 5.1, 0.08, 0, 0.55, -3.95, '#15141a', 0.03);
+    for (const s of [-1, 1]) for (const i of [0, 1, 2]) curtain(b, s * (2.15 + i * 0.95), -0.02 + 0.45, 5.75, 1.15, '#a3222f', s);
+    const C0 = b.b.fabric.length; for (let i = C0 - 6; i < C0; i++) b.b.fabric[i].translate(0, 0, -3.85);
+    for (let i = 0; i < 14; i++) b.soft('fabric', 0.74, 0.62, 0.22, -4.3 + i * 0.66, 5.38, -3.62, '#8c1b28', 0.8, 0.6);
+    b.box('wood', 9.2, 0.1, 0.3, 0, 5.8, -3.65, BRASS, 0.02);
+    // the player: a lectern with a big button
+    b.at(1.95, 0.45, -2.75, -0.25, () => { b.box('wood', 0.56, 0.86, 0.42, 0, 0, 0, '#7d5233', 0.02).box('metal', 0.62, 0.05, 0.48, 0, 0.86, 0, BRASS, 0.01).box('paint', 0.5, 0.12, 0.36, 0, 0.91, 0, '#24252b', 0.02).cyl('paint', 0.13, 0.13, 0.03, 0, 1.03, 0, '#f1ede4').cyl('gloss', 0.1, 0.09, 0.07, 0, 1.05, 0, '#e0392f'); });
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { const x = (i < 4 ? -3.9 : 0.95) + (i % 4) * 0.72 + (i < 4 ? 0 : 0.8); b.at(x, 0, 0.6 + r * 1.25, 0, () => { b.soft('fabric', 0.56, 0.2, 0.56, 0, 0.36, 0, '#b02a36', 0.3).soft('fabric', 0.56, 0.72, 0.17, 0, 0.44, 0.28, '#b02a36', 0.35).box('paint', 0.4, 0.38, 0.4, 0, 0, 0, '#241a1e', 0.02); for (const s of [-1, 1]) b.box('wood', 0.07, 0.05, 0.5, s * 0.33, 0.6, 0, '#6b4028', 0.02).box('paint', 0.05, 0.6, 0.4, s * 0.33, 0, 0, '#241a1e', 0.01); }); }
+    for (const s of ['L', 'R']) for (const u of [-1.2, 1.2, 5.2]) on[s](u, () => { b.box('metal', 0.12, 0.3, 0.05, 0, 2.5, 0.03, BRASS, 0.01).lathe('shade', [[0.07, 0], [0.16, 0.3]], 0, 2.55, 0.16, '#ffd9a0').ball('bulb', 0.05, 0, 2.66, 0.16, '#fff6e0'); if (u < 5) b.lamp(0, 2.95, 0.5, 1.1); });
+    b.at(0, 0, 1.2, 0, () => { b.lamp(0, 5.4, 0, 2.4, true); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; b.ball('bulb', 0.05, Math.cos(a) * 0.8, 5.85, Math.sin(a) * 0.8, '#fff6e0'); } });
+  },
 };
 ROOMS.livingroom = ROOMS.living; ROOMS.school = ROOMS.classroom; ROOMS.coffee = ROOMS.cafe;
 const VIEW = { office: 'city', cafe: 'city', coffee: 'city' };

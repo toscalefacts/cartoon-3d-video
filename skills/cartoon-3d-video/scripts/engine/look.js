@@ -78,13 +78,13 @@ const hex = (c) => new THREE.Color(c);
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
 const BRIGHT = `uniform sampler2D tex; uniform float threshold; varying vec2 vUv;
-void main(){ vec3 c = texture2D(tex, vUv).rgb; float l = max(c.r, max(c.g, c.b));
+void main(){ vec3 c = clamp(texture2D(tex, vUv), 0.0, 60.0).rgb; float l = max(c.r, max(c.g, c.b));
   float k = smoothstep(threshold, threshold + 0.25, l); gl_FragColor = vec4(c * k, 1.0); }`;
 
 const BLUR = `uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv;
-void main(){ vec3 s = texture2D(tex, vUv).rgb * 0.2270270270;
-  s += texture2D(tex, vUv + dir * 1.3846153846).rgb * 0.3162162162; s += texture2D(tex, vUv - dir * 1.3846153846).rgb * 0.3162162162;
-  s += texture2D(tex, vUv + dir * 3.2307692308).rgb * 0.0702702703; s += texture2D(tex, vUv - dir * 3.2307692308).rgb * 0.0702702703;
+void main(){ vec3 s = clamp(texture2D(tex, vUv), 0.0, 60.0).rgb * 0.2270270270;
+  s += clamp(texture2D(tex, vUv + dir * 1.3846153846), 0.0, 60.0).rgb * 0.3162162162; s += clamp(texture2D(tex, vUv - dir * 1.3846153846), 0.0, 60.0).rgb * 0.3162162162;
+  s += clamp(texture2D(tex, vUv + dir * 3.2307692308), 0.0, 60.0).rgb * 0.0702702703; s += clamp(texture2D(tex, vUv - dir * 3.2307692308), 0.0, 60.0).rgb * 0.0702702703;
   gl_FragColor = vec4(s, 1.0); }`;
 
 const COMPOSITE = `uniform sampler2D tex; uniform sampler2D bloomA; uniform sampler2D bloomB; uniform float bloom;
@@ -97,7 +97,7 @@ vec3 toSrgb(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(
 float shoulder(float x){ return x < 0.82 ? x : 0.82 + 0.18 * (1.0 - exp(-(x - 0.82) / 0.18)); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
 void main(){
-  vec3 c = texture2D(tex, vUv).rgb; if (srgbIn > 0.5) c = toLin(c);
+  vec3 c = clamp(texture2D(tex, vUv), 0.0, 60.0).rgb; if (srgbIn > 0.5) c = toLin(c);
   c *= exposure * temp;
   c += (texture2D(bloomA, vUv).rgb * 0.6 + texture2D(bloomB, vUv).rgb * 0.8) * bloom;
   vec2 d = (vUv - sunAt) * vec2(aspect, 1.0); float r = length(d);
@@ -125,9 +125,9 @@ uniform sampler2D tex, raw, tDepth, tNormal; uniform vec2 px; uniform float brus
 float lin(vec2 uv){ float z = texture2D(tDepth, uv).x * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
 void main(){
   // occlusion is a close-range effect: it fades out with distance (far ridges against the sky would turn black)
-  float dc = lin(vUv), af = smoothstep(90.0, 260.0, dc); vec3 src = mix(texture2D(tex, vUv).rgb, texture2D(raw, vUv).rgb, af), best = src; float ws = 0.0; vec3 acc = vec3(0.0);
+  float dc = lin(vUv), af = smoothstep(90.0, 260.0, dc); vec3 src = mix(clamp(texture2D(tex, vUv), 0.0, 60.0).rgb, clamp(texture2D(raw, vUv), 0.0, 60.0).rgb, af), best = src; float ws = 0.0; vec3 acc = vec3(0.0);
   if (brush > 0.0) { for (int q = 0; q < 4; q++) { vec2 s = vec2(q == 0 || q == 2 ? -1.0 : 1.0, q < 2 ? -1.0 : 1.0); vec3 m = vec3(0.0), v = vec3(0.0);
-      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec2 tuv = vUv + vec2(i, j) * s * px * 0.62; vec3 c = min(af > 0.5 ? texture2D(raw, tuv).rgb : texture2D(tex, tuv).rgb, 4.0); m += c; v += c * c; }
+      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec2 tuv = vUv + vec2(i, j) * s * px * 0.62; vec3 c = min(af > 0.5 ? clamp(texture2D(raw, tuv), 0.0, 60.0).rgb : clamp(texture2D(tex, tuv), 0.0, 60.0).rgb, 4.0); m += c; v += c * c; }
       m /= 16.0; v = abs(v / 16.0 - m * m); float k = v.r + v.g + v.b, w = 1.0 / (1e-5 + k * k * 40.0 + k * 0.002); acc += m * w; ws += w; } best = acc / ws; }
   vec3 c = mix(src, best, brush);
   if (ink > 0.0) { float d = lin(vUv), w = 1.25; vec2 a = vec2(px.x * w, 0.0), b = vec2(0.0, px.y * w);

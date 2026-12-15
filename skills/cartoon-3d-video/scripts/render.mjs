@@ -85,6 +85,16 @@ function resolveSpec(raw, projectDir, o) {
     }
     if (spec.captions.enabled === false) delete spec.captions;
   }
+  if (sc.some((s) => s.loop) && spec.audio && spec.audio.loop == null) spec.audio.loop = true;
+  // films on screens: an mp4 becomes numbered frames once (again only if the file changes)
+  for (const s of sc) for (const l of s.layers || []) if (l.video) {
+    l.t0 = abs(l.t0 ?? s.start); l.fps = l.fps || spec.fps;
+    if (!/\.(mp4|mov|webm|m4v)$/i.test(l.video)) continue;
+    const src = path.resolve(projectDir, l.video); if (!fs.existsSync(src)) throw new Error('film not found: ' + l.video);
+    const rel2 = `out/_films/${path.basename(l.video).replace(/[^\w-]+/g, '_')}_${l.fps}_${Math.round(fs.statSync(src).mtimeMs)}`, dir = path.join(projectDir, rel2);
+    if (!fs.existsSync(path.join(dir, 'ok'))) { fs.mkdirSync(dir, { recursive: true }); const r = spawnSync(ffmpegPath(), ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-r', String(l.fps), '-q:v', '2', path.join(dir, '%04d.jpg')], { encoding: 'utf8' }); if (r.status !== 0) throw new Error('could not read the film: ' + r.stderr); fs.writeFileSync(path.join(dir, 'ok'), ''); }
+    l.video = rel2; l.count = fs.readdirSync(dir).filter((f) => f.endsWith('.jpg')).length;
+  }
   if (spec.audio?.sfx) spec.audio.sfx.forEach((s) => { s.t = abs(s.t); });
   spec.outWidth = spec.width; spec.outHeight = spec.height;
   const sc2 = o.draft ? 0.5 : o.scale ? Math.min(1, Math.max(0.25, parseFloat(o.scale))) : 1;
@@ -191,7 +201,7 @@ async function main() {
       partOut = path.join(partsDir, `part_${String(i).padStart(3, '0')}of${String(n).padStart(3, '0')}.mp4`);
     }
     // furnished rooms need about 2 GB of video memory per worker: one at a time is faster than a full card
-    const rooms = (spec.scenes || []).some((c) => /^(living|livingroom|bedroom|kitchen|classroom|school|office|cafe|coffee)$/.test(c.bg?.world || ''));
+    const rooms = (spec.scenes || []).some((c) => /^(living|livingroom|bedroom|kitchen|classroom|school|office|cafe|coffee|cinema)$/.test(c.bg?.world || ''));
     const defW = gpu ? Math.min(rooms ? 1 : 3, Math.floor(os.cpus().length / 4)) : Math.min(4, Math.floor(os.cpus().length / 2));
     const workers = Math.max(1, Math.min(parseInt(o.workers || Math.max(1, defW), 10), Math.ceil((f1 - f0) / 30)));
     console.log(`rendering ${f1 - f0} frames at ${spec.width}x${spec.height}${spec.outWidth !== spec.width ? ` (upscaled to ${spec.outWidth}x${spec.outHeight})` : ''}, ${workers} worker(s), ${gpu ? 'GPU' : 'software'} WebGL`);

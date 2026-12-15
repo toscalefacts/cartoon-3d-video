@@ -287,7 +287,7 @@ function town(F, opts = {}) {
   // houses: along the main street (x = ±PV, facing the street) and the cross street (z = ±PV)
   const row = (len, place) => { let a = PV + 0.2; while (a < len) { const W = 4.6 + r() * 2.6; place(a + W / 2, W); a += W + 0.02; } };
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    row(L, (a, W) => { const g = { brick: [], paint: [], glass: [], roof: [], awning: [], leaf: [] }; house(g, r, W); place(out, g, sx * m(PV), sz * m(a), sx < 0 ? Math.PI / 2 : -Math.PI / 2); });
+    row(L, (a, W) => { const g = { brick: [], paint: [], glass: [], roof: [], awning: [], leaf: [] }; house(g, r, W); if ((opts.clear || []).some((q) => q.side === sx && sz * a + W / 2 > q.from && sz * a - W / 2 < q.to)) return; place(out, g, sx * m(PV), sz * m(a), sx < 0 ? Math.PI / 2 : -Math.PI / 2); });
     row(Lx, (a, W) => { if (a < PV + 10.5) return; const g = { brick: [], paint: [], glass: [], roof: [], awning: [], leaf: [] }; house(g, r, W); place(out, g, sx * m(a), sz * m(PV), sz < 0 ? 0 : Math.PI); });
   }
   // trees, lamps, bollards on the pavements
@@ -296,7 +296,7 @@ function town(F, opts = {}) {
     if (a < Lx) { tree3d(out, m(a + 3), s * m(6.3), 0.95, r, F); tree3d(out, -m(a + 3), s * m(6.3), 0.95, r, F); }
   }
   for (const s of [-1, 1]) for (let a = 10; a < L; a += 18) { lamp3d(out, s * m(5.2), m(a), F); lamp3d(out, -s * m(5.2), -m(a), F); }
-  for (const s of [-1, 1]) for (let a = 20; a < L; a += 26) for (const t of [-1, 1]) { bench(out, s * m(5.75), t * m(a), s > 0 ? Math.PI / 2 : -Math.PI / 2, F + m(curbH)); bin(out, s * m(5.6), t * m(a + 1.5), F + m(curbH)); }
+  for (const s of [-1, 1]) for (let a = 20; a < L; a += 26) for (const t of [-1, 1]) { if (opts.walk && s > 0 && t < 0) continue; bench(out, s * m(5.75), t * m(a), s > 0 ? Math.PI / 2 : -Math.PI / 2, F + m(curbH)); bin(out, s * m(5.6), t * m(a + 1.5), F + m(curbH)); }
   // manhole covers and gutter drains
   for (let i = 0; i < 7; i++) { const g = new THREE.CylinderGeometry(m(0.33), m(0.33), 0.03, 26); g.translate(m(i % 2 ? 1.3 : -1.4), F + 0.03, m(-44 + i * 15 + r() * 3)); out.paint.push(paint(g, '#3d3f41')); const q = new THREE.TorusGeometry(m(0.25), m(0.018), 5, 26); q.rotateX(Math.PI / 2); q.translate(m(i % 2 ? 1.3 : -1.4), F + 0.05, g.attributes.position.getZ(g.attributes.position.count - 1)); out.paint.push(paint(q, '#2b2d2f')); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 3; i++) bollard(out, sx * m(BK + 0.6 + i * 0.9), sz * m(BK + 0.5), F + m(0.15));
@@ -322,6 +322,8 @@ function place(out, g, x, z, ry) {
 export function makeModel(d, F) {
   const kind = d.model;
   if (kind === 'car') return car3d(d);
+  if (kind === 'cinema') return cinema3d(d);
+  if (kind === 'pedlight') return pedLight3d(d);
   if (kind === 'trafficlight') return trafficLight3d(d);
   if (FURNITURE.includes(kind)) return furniture(d);
   console.warn('unknown model', kind); return { group: new THREE.Group(), update() {} };
@@ -337,6 +339,49 @@ function blobTex() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   const gr = x.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return (_blob = new THREE.CanvasTexture(c));
+}
+// pedestrian light: base at the ground, facing +z; d.state 'red' | 'green'
+function pedLight3d(d) {
+  const g = new THREE.Group(), m = (v) => v * M, metal = new THREE.MeshStandardMaterial({ color: '#2c3036', roughness: 0.45, metalness: 0.5 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(m(0.06), m(0.07), m(3), 14), metal); pole.position.y = m(1.5); pole.castShadow = true; g.add(pole);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(m(0.44), m(0.86), m(0.2)), metal); body.position.set(0, m(2.65), m(0.16)); body.castShadow = true; g.add(body);
+  ['red', 'green'].forEach((k, i) => {
+    const on = (d.state || 'red') === k, c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#0c0d10'; x.fillRect(0, 0, 512, 512);
+    const col = on ? (k === 'red' ? '#ff3a2c' : '#2fe878') : '#23262b'; x.strokeStyle = x.fillStyle = col; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.arc(256, 92, 44, 0, 7); x.fill(); x.lineWidth = 74; x.beginPath(); x.moveTo(256, 190); x.lineTo(256, 280); x.stroke(); x.lineWidth = 36;
+    const L = k === 'red' ? [[[206, 180], [196, 300]], [[306, 180], [316, 300]], [[236, 300], [232, 440]], [[276, 300], [280, 440]]] : [[[230, 180], [150, 270]], [[282, 180], [350, 260]], [[246, 300], [170, 440]], [[266, 300], [340, 440]]];
+    for (const [a, b] of L) { x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(m(0.35), m(0.35)), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: on ? 1.1 : 0.1, roughness: 0.4 })); q.position.set(0, m(2.86 - i * 0.41), m(0.265)); g.add(q);
+    const vis = new THREE.Mesh(new THREE.BoxGeometry(m(0.4), m(0.025), m(0.2)), metal); vis.position.set(0, m(3.05 - i * 0.41), m(0.34)); g.add(vis);
+  });
+  return { group: g, update() {} };
+}
+// a cinema front: base centre at the facade line, facing +z; w = width in metres
+function cinema3d(d) {
+  const g = new THREE.Group(), W = d.w || 10, m = (v) => v * M, mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
+  const add = (w, h, dp, x, y, z, mt, sh = true) => { const q = new THREE.Mesh(new THREE.BoxGeometry(m(w), m(h), m(dp)), mt); q.position.set(m(x), m(y + h / 2), m(z)); q.castShadow = sh; q.receiveShadow = true; g.add(q); return q; };
+  const red = mat('#8f2430'), cream = mat('#efe0c0'), dark = mat('#17141a'), gold = mat('#d9a441', { metalness: 0.5, roughness: 0.35 }), glow = mat('#fff2cf', { emissive: '#ffd98a', emissiveIntensity: 0.9 }), DW = 2.6, DH = 2.9;
+  const s = (W - DW) / 2; for (const k of [-1, 1]) add(s, 3.4, 6, k * (DW + s) / 2, 0, -3, red); add(DW, 0.5, 6, 0, DH, -3, red);
+  add(W, 6.4, 6, 0, 3.4, -3, red); add(W + 0.3, 0.45, 6.2, 0, 9.8, -3, cream); for (const k of [-1, 1]) add(s, 0.5, 0.08, k * (DW + s) / 2, 0, 0.04, cream);
+  for (const x of [-1, 1]) for (const t of [0.46, 0.3]) add(0.35, 5.2, 0.18, x * W * t, 4.4, 0.09, cream);
+  add(DW, DH, 0.1, 0, 0, -2.2, dark, false); add(DW, 0.04, 2.3, 0, 0, -1.1, mat('#a3222f')); add(DW - 0.3, 0.06, 1.6, 0, DH - 0.1, -1.1, glow, false);
+  for (const k of [-1, 1]) { add(0.1, DH, 0.16, k * DW / 2, 0, 0.02, gold); const lf = add(1.15, DH - 0.15, 0.05, k * (DW / 2 - 0.02), 0, 0.55, mat('#7a1c27')); lf.rotation.y = k * 1.5; }
+  // canopy with rows of bulbs
+  add(W * 0.74, 0.75, 1.7, 0, 3.3, 0.85, cream); add(W * 0.74 + 0.1, 0.08, 1.8, 0, 3.24, 0.85, gold); add(W * 0.74 + 0.1, 0.08, 1.8, 0, 4.05, 0.85, gold);
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(m(0.06), 10, 8), glow, 200), mx = new THREE.Matrix4(); let n = 0;
+  const bulb = (x, y, z) => { if (n < 200) bulbs.setMatrixAt(n++, mx.makeTranslation(m(x), m(y), m(z))); };
+  const cw = W * 0.74; for (const y of [3.42, 3.93]) for (let i = 0; i <= 26; i++) bulb(-cw / 2 + 0.1 + (i / 26) * (cw - 0.2), y, 1.73);
+  const panel = (w, h, x, y, z, draw, em = 0.2) => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round((1024 * h) / w); draw(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const q = new THREE.Mesh(new THREE.PlaneGeometry(m(w), m(h)), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: em, roughness: 0.6 })); q.position.set(m(x), m(y), m(z)); g.add(q); };
+  panel(cw - 0.3, 0.4, 0, 3.675, 1.715, (x, w, h) => { x.fillStyle = '#fff8e4'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a1a1e'; x.font = `700 ${h * 0.78}px Fredoka, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d.show || 'HOY: ANIMACIÓN 3D', w / 2, h * 0.55); });
+  // sign
+  add(5.2, 1.9, 0.3, 0, 5.2, 0.25, gold); panel(4.9, 1.6, 0, 6.15, 0.42, (x, w, h) => { x.fillStyle = '#b3202e'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff3cf'; x.font = `700 ${h * 0.86}px Fredoka, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d.sign || 'CINE', w / 2, h * 0.55); }, 0.3);
+  for (let i = 0; i <= 18; i++) for (const y of [5.3, 7.0]) bulb(-2.5 + (i / 18) * 5, y, 0.45); for (let i = 1; i < 6; i++) for (const k of [-1, 1]) bulb(k * 2.52, 5.3 + i * 0.29, 0.45);
+  bulbs.count = n; g.add(bulbs);
+  // posters
+  const names = d.posters || ['MUNDOS', 'CASAS'], post = [['#f2b63c', '#2f7f6b', names[0]], ['#3f84c6', '#e7663f', names[1]]];
+  post.forEach(([a, b, t], i) => { const x = (i ? 1 : -1) * (DW / 2 + s * 0.48); add(1.5, 2.1, 0.08, x, 0.75, 0.05, gold); panel(1.34, 1.94, x, 1.8, 0.1, (c, w, h) => { c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = b; if (i) { c.beginPath(); c.moveTo(w * 0.15, h * 0.5); c.lineTo(w * 0.5, h * 0.22); c.lineTo(w * 0.85, h * 0.5); c.fill(); c.fillRect(w * 0.24, h * 0.5, w * 0.52, h * 0.26); } else { c.beginPath(); c.moveTo(0, h * 0.75); c.lineTo(w * 0.35, h * 0.3); c.lineTo(w * 0.6, h * 0.58); c.lineTo(w * 0.78, h * 0.4); c.lineTo(w, h * 0.75); c.fill(); } c.fillStyle = '#fff8e8'; c.font = `700 ${w * 0.2}px Fredoka, sans-serif`; c.textAlign = 'center'; c.fillText(t, w / 2, h * 0.91); }, 0.06); });
+  return { group: g, update() {} };
 }
 const LAMPS = { red: '#ff2b1f', amber: '#ffae00', green: '#22e06e' };
 function trafficLight3d(d) {
@@ -388,7 +433,7 @@ export function buildWorld3D(renderer, scene, bg, light, F) {
   scene.add(new THREE.HemisphereLight(C(H.sky), C(land ? gc : H.ground), H.intensity * (land ? 0.8 : 1.15)));
   let W = null, root = null;
   if (!land) {
-    const key = JSON.stringify([F, bg.center, bg.length, bg.crossLength, bg.seed, bg.trees]);
+    const key = JSON.stringify([F, bg.center, bg.length, bg.crossLength, bg.seed, bg.trees, bg.clear, bg.walk]);
     if (!townCache.has(key)) townCache.set(key, town(F, bg)); root = townCache.get(key);
     if (night > 0.3) for (const s of [-1, 1]) for (const a of [10, 28, 46]) { const p = new THREE.PointLight('#ffc67a', 130 * night, 15 * M, 1.8); p.position.set(s * 5.2 * M, F + 4.3 * M, s * a * M); scene.add(p); }
   } else { W = buildLandscape(LANDSCAPES.includes(bg.world) ? bg.world : 'countryside', bg, { ...light, sun3d: S }, sky, dir, F); root = W.group; }

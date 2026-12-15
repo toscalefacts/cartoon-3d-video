@@ -223,7 +223,13 @@ export function mixAndMux({ video, audio, projectDir, out, durationS }) {
     const vol = audio.musicVolume ?? 0.5;
     // music sits at "half" loudness relative to voice: -6 dB per halving, plus base -10 dB bed level
     const gainDb = -10 + 20 * Math.log10(Math.max(0.01, vol) / 0.5) - 6;
-    filters.push(`[${mi}:a]aresample=${SR},aloop=loop=-1:size=2e9,atrim=0:${durationS.toFixed(2)},volume=${gainDb.toFixed(1)}dB,afade=t=out:st=${Math.max(0, durationS - 2).toFixed(2)}:d=2[mraw]`);
+    let src = `[${mi}:a]aresample=${SR},aloop=loop=-1:size=2e9,atrim=0:${durationS.toFixed(2)}`;
+    if (audio.loop) { // seamless: the last second blends into the music that precedes the first one
+      const X = 1.2, A = 4, D = durationS;
+      filters.push(`[${mi}:a]aresample=${SR},aloop=loop=-1:size=2e9,atrim=0:${(D + A + 1).toFixed(2)},asplit[la][lb]`, `[la]atrim=${A}:${A + D},asetpts=PTS-STARTPTS,afade=t=out:st=${D - X}:d=${X}[lm]`, `[lb]atrim=${A - X}:${A},asetpts=PTS-STARTPTS,afade=t=in:d=${X},adelay=${Math.round((D - X) * 1000)}:all=1[lp]`, `[lm][lp]amix=inputs=2:normalize=0,atrim=0:${D}[lx]`);
+      src = '[lx]anull';
+    }
+    filters.push(`${src},volume=${gainDb.toFixed(1)}dB${audio.loop ? '' : `,afade=t=out:st=${Math.max(0, durationS - 2).toFixed(2)}:d=2`}[mraw]`);
     if (mixIn.length && audio.duck !== false) { filters.push('[mraw][vsc]sidechaincompress=threshold=0.04:ratio=6:attack=40:release=500[mus]'); }
     else { filters.push('[mraw]anull[mus]'); if (mixIn.length) filters.push('[vsc]anullsink'); }
     mixIn.push('[mus]');
