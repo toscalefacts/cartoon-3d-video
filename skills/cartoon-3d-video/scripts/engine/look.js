@@ -138,8 +138,24 @@ void main(){
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+const MIX_AO = `uniform sampler2D raw, ao, tDepth; uniform float near, far, k; varying vec2 vUv;
+void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0, dc = 2.0 * near * far / (far + near - z * (far - near)); vec3 c = texture2D(raw, vUv).rgb; float a = texture2D(ao, vUv).r;
+  float pk = max(c.r, max(c.g, c.b));
+  if (!(pk < 0.35) && z < 1.0) { vec3 m = vec3(0.0); float n = 0.0; ivec2 at = ivec2(gl_FragCoord.xy), hi = textureSize(raw, 0) - 1; // lone wild pixels on solid edges are taken from their neighbours
+    for (int i = 0; i < 8; i++) { ivec2 o = i == 0 ? ivec2(2, 0) : i == 1 ? ivec2(-2, 0) : i == 2 ? ivec2(0, 2) : i == 3 ? ivec2(0, -2) : i == 4 ? ivec2(2, 2) : i == 5 ? ivec2(-2, 2) : i == 6 ? ivec2(2, -2) : ivec2(-2, -2);
+      vec3 q = texelFetch(raw, clamp(at + o, ivec2(0), hi), 0).rgb; float l = max(q.r, max(q.g, q.b)); if (l >= 0.0 && !(l > pk * 0.2) && l < 40.0) { m += q; n += 1.0; } }
+    if (n > 5.5 || !(pk < 40.0)) c = n > 0.0 ? m / n : vec3(0.0); }
+  if (!(a >= 0.0 && a <= 1.0)) a = 1.0; // invalid numbers would show as white dots
+  gl_FragColor = vec4(min(c, 60.0) * mix(1.0, a, k * (1.0 - smoothstep(90.0, 260.0, dc))), 1.0); }`;
+const cut0 = PAINT.indexOf('for (int q = 0'), cut1 = PAINT.indexOf('best = acc / ws;');
+const PAINT_LITE = PAINT.slice(0, cut0).replace(/float dc = lin[^;]*; vec3 src = [^;]*;/, 'vec3 src = texture2D(tex, vUv).rgb, best = src; float ws = 0.0; vec3 acc = vec3(0.0);').replace(/(best = src; float ws = 0.0; vec3 acc = vec3\(0.0\);) float ws = 0.0; vec3 acc = vec3\(0.0\);/, '$1') + `vec3 g[25]; vec2 st = px * 0.93;
+      for (int j = 0; j < 5; j++) for (int i = 0; i < 5; i++) { vec2 tuv = vUv + vec2(float(i) - 2.0, float(j) - 2.0) * st; g[j * 5 + i] = min(texture2D(tex, tuv).rgb, 4.0); }
+      for (int q = 0; q < 4; q++) { int o = (q == 1 || q == 3 ? 2 : 0) + (q >= 2 ? 10 : 0); vec3 m = vec3(0.0), v = vec3(0.0);
+        for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { vec3 c = g[o + j * 5 + i]; m += c; v += c * c; }
+        m /= 9.0; v = abs(v / 9.0 - m * m); float k = v.r + v.g + v.b, w = 1.0 / (1e-5 + k * k * 40.0 + k * 0.002); acc += m * w; ws += w; } ` + PAINT.slice(cut1);
+
 // ss: the 3D world is drawn ss times larger and averaged down (clean, non-pixelated edges)
-export function createLook(renderer, outW, outH, ss = 1) {
+export function createLook(renderer, outW, outH, ss = 1, lite = false) {
   const W = Math.round(outW * ss), H = Math.round(outH * ss);
   const gl = renderer.getContext();
   const isGL2 = renderer.capabilities.isWebGL2 !== false;
@@ -147,7 +163,7 @@ export function createLook(renderer, outW, outH, ss = 1) {
   const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const mk = (w, h, samples = 0) => {
     // three.js writes linear colour into non-XR render targets; half-float avoids banding in the darks
-    return new THREE.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { type, samples, depthBuffer: samples > 0, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    return new THREE.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { type, samples, depthBuffer: samples > 0, resolveDepthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   };
   const MS = isGL2 ? (ss > 1.4 ? 2 : 4) : 0;
   const main = mk(W, H, MS);
@@ -163,7 +179,8 @@ export function createLook(renderer, outW, outH, ss = 1) {
   const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
   const bright = mat(BRIGHT, { tex: { value: null }, threshold: { value: 0.8 } });
   const blur = mat(BLUR, { tex: { value: null }, dir: { value: new THREE.Vector2() } });
-  const paintM = mat(PAINT, { tex: { value: null }, raw: { value: main.texture }, tDepth: { value: null }, tNormal: { value: null }, px: { value: new THREE.Vector2(1 / W, 1 / H).multiplyScalar(Math.min(outW, outH) / 1080 * ss) }, brush: { value: 0 }, ink: { value: 0 }, near: { value: 1 }, far: { value: 1 } });
+  const paintM = mat(lite ? PAINT_LITE : PAINT, { tex: { value: null }, raw: { value: main.texture }, tDepth: { value: null }, tNormal: { value: null }, px: { value: new THREE.Vector2(1 / W, 1 / H).multiplyScalar(Math.min(outW, outH) / 1080 * ss) }, brush: { value: 0 }, ink: { value: 0 }, near: { value: 1 }, far: { value: 1 } });
+  const mixM = lite ? mat(MIX_AO, { raw: { value: main.texture }, ao: { value: null }, tDepth: { value: null }, near: { value: 1 }, far: { value: 1 }, k: { value: 1 } }) : null;
   const comp = mat(COMPOSITE, {
     tex: { value: main.texture }, bloomA: { value: a1.texture }, bloomB: { value: a2.texture }, bloom: { value: 0 },
     exposure: { value: 1 }, temp: { value: new THREE.Vector3(1, 1, 1) }, contrast: { value: 1 }, saturation: { value: 1 },
@@ -186,33 +203,38 @@ export function createLook(renderer, outW, outH, ss = 1) {
     // ambient occlusion for real 3D worlds (soft darkening in corners and where things meet the ground).
     // hide: objects left out of the occlusion (2D cut-outs, whose quads would cast square halos)
     ao(scene3, camera3, hide = [], opts = {}) {
-      if (!gtao) { gtao = new GTAOPass(scene3, camera3, W, H); gtao.output = GTAOPass.OUTPUT.Default; }
+      if (!gtao) { gtao = new GTAOPass(scene3, camera3, W, H); gtao.output = lite ? GTAOPass.OUTPUT.Off : GTAOPass.OUTPUT.Default;
+        if (lite) { const w = Math.ceil(W / 2), h = Math.ceil(H / 2); gtao.gtaoRenderTarget.setSize(w, h); gtao.pdRenderTarget.setSize(w, h); gtao.gtaoMaterial.uniforms.resolution.value.set(w, h); gtao.pdMaterial.uniforms.resolution.value.set(w, h); } }
       gtao.scene = scene3; gtao.camera = camera3;
       gtao.updateGtaoMaterial({ radius: opts.radius ?? 3.2, distanceExponent: 1.4, thickness: opts.thickness ?? 2.5, scale: 1.15, samples: 16, distanceFallOff: 1 });
-      gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+      gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: lite ? 3 : 6, rings: 2, samples: 16 });
       gtao.blendIntensity = opts.intensity ?? 1;
       const extra = []; scene3.traverse((o) => { if (o.userData.noAO && o.visible) extra.push(o); }); // grass, sky, water
       const was = hide.map((o) => o.visible); hide.forEach((o) => { o.visible = false; }); extra.forEach((o) => { o.visible = false; });
       const bg = scene3.background; scene3.background = null;
       gtao.render(renderer, mid, main);
+      if (lite) { const q = mixM.uniforms; q.ao.value = gtao.pdRenderTarget.texture; q.tDepth.value = gtao.normalRenderTarget.depthTexture; q.near.value = camera3.near; q.far.value = camera3.far; q.k.value = gtao.blendIntensity; pass(mixM, mid); }
       extra.forEach((o) => { o.visible = true; });
       const pu = paintM.uniforms; pu.tex.value = mid.texture; pu.tDepth.value = gtao.normalRenderTarget.depthTexture; pu.tNormal.value = gtao.normalRenderTarget.texture; pu.near.value = camera3.near; pu.far.value = camera3.far; pu.brush.value = opts.brush ?? 0.55; pu.ink.value = opts.ink ?? 0.5;
       const autoClear = renderer.autoClear, smUpd = renderer.shadowMap.autoUpdate, mask = camera3.layers.mask;
       renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
-      pass(paintM, aoOut);
+      const same = MS > 0, out = same ? main : aoOut; if (same) quad.onAfterRender = () => { main.samples = 0; }; pass(paintM, out); if (same) { quad.onAfterRender = () => {}; main.samples = MS; if (!was.some(Boolean)) { renderer.setRenderTarget(null); renderer.setRenderTarget(main); renderer.render(new THREE.Scene(), cam); } } // painted over the multisampled buffer, which keeps the world's depth
       // The cast is drawn last, untouched by occlusion, brush or ink, and depth-tested against the solid world:
       // first the world again writing depth only (with its own materials, so swaying leaves match), then the cut-outs.
       if (was.some(Boolean)) {
-        renderer.setRenderTarget(aoOut); renderer.clearDepth();
+        renderer.setRenderTarget(out);
+        if (!same) {
+        renderer.clearDepth();
         const off = [], cw = new Map();
         scene3.traverse((o) => { if (!o.visible || !o.material) return; const m = o.material; if (m.transparent || !m.depthWrite) { off.push(o); o.visible = false; } else if (!cw.has(m)) { cw.set(m, m.colorWrite); m.colorWrite = false; } });
         renderer.render(scene3, camera3);
         off.forEach((o) => { o.visible = true; }); cw.forEach((v, m) => { m.colorWrite = v; });
+        }
         hide.forEach((o, i) => { o.visible = was[i]; o.layers.enable(CUT); });
         camera3.layers.set(CUT); renderer.render(scene3, camera3); camera3.layers.mask = mask;
       }
       scene3.background = bg; renderer.autoClear = autoClear; renderer.shadowMap.autoUpdate = smUpd;
-      this.src = aoOut;
+      this.src = out;
     },
     src: null,
     // L: resolved light; sunScreen: [u, v] of a visible sun prop, if any

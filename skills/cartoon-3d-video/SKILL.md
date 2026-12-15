@@ -39,7 +39,7 @@ Differences to keep in mind:
 
 | | User's computer | Cloud sandbox (Claude.ai) |
 |---|---|---|
-| Speed | 2.5D sets 4–20 frames/s with a GPU; 3D worlds are supersampled and slower | software rendering, ~1–3 frames/s: use `--scale 0.667`, keep shorts short, render long videos in parts (below) |
+| Speed | 2.5D sets 4–20 frames/s with a GPU; 3D worlds are supersampled and slower | software rendering, slow: 3D worlds take about 2–7 s per frame with 4 cores (forest and jungle are the slowest, rooms and sea the fastest). Use `--fast`, keep shorts to 15–30 s, render in the background or in parts (below) |
 | Voice | local TTS (Windows/macOS) or the user's file | usually no TTS: ask for the user's recording or ElevenLabs file (uploaded files are typically in `/mnt/user-data/uploads/`) |
 | Output | `<project>/out/video.mp4` | copy the final MP4 to the deliverables folder (on Claude.ai: `/mnt/user-data/outputs/`) |
 
@@ -105,7 +105,7 @@ Look at `sheet.jpg` (and single stills when something looks off): nobody cut off
 ```
 node scripts/render.mjs <p>/spec.json               # → out/video.mp4 (video + mixed audio)
 node scripts/render.mjs <p>/spec.json --draft       # half resolution preview
-node scripts/render.mjs <p>/spec.json --scale 0.667 # render at 2/3 size and upscale: much faster without a GPU
+node scripts/render.mjs <p>/spec.json --fast        # without a GPU: 3D world at 3/4 size, sharp titles and captions, 24 frames/s
 ```
 
 The script prints frames, workers and GPU/software mode, and at the end the output's size, duration and whether it has audio. Tell the user the estimate for anything longer than a minute or two and run it in the background.
@@ -126,7 +126,7 @@ Check the summary line render.mjs prints (resolution, duration ≈ voice + tail,
 ## Troubleshooting
 
 - `three is not installed` / `ffmpeg not found` / `No Chrome…` → run `node scripts/setup.mjs`.
-- `GPU WebGL unavailable here: using software rendering` → normal in sandboxes and servers; use `--scale 0.667`.
+- `GPU WebGL unavailable here: using software rendering` → normal in sandboxes and servers; use `--fast`. Before a full render, time one second (`--from 1 --to 2 --out test.mp4`), multiply, and tell the user the estimate; if it is too long, offer a shorter video, fewer forest scenes, 2.5D sets, or rendering on their own computer with Claude Code (a graphics card is many times faster).
 - Page error → the message names the bad layer/prop; check names against `references/spec.md`.
 - Mouth not moving → the character needs `"talk": true` or line windows, and `audio.voice` must exist.
 - No TTS engine → ask the user for a recording/ElevenLabs file, or render without voice.

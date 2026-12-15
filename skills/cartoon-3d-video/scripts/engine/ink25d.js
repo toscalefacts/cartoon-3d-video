@@ -4,6 +4,7 @@
 //     cast shadows and depth-of-field blur on far scenery.
 //   style "ink": flat ink-on-paper cut-outs with line boil, hatching and paper grain.
 // Every frame is a pure function of time: window.__frame(i) -> JPEG data URL.
+import { QUALITY } from './nature.js';
 import * as THREE from 'three';
 import { PAL, col, Ink, G, EASE, clamp, smooth, hashStr, mulberry, sampleKeys, measure, wrapText, setFont, shade } from './ink.js';
 import { PROPS, SETS } from './library.js';
@@ -693,11 +694,14 @@ function renderAt(t, frame) {
   sc.layers.forEach((L) => updateLayer(L, ts, t, frame));
   if (LOOK) {
     const cast = sc.world3d && spec.ao !== false ? sc.layers.filter((L) => L.in3d).map((L) => L.mesh) : [];
-    if (sc.world3d) sc.world3d.frame(t, camera);
+    const lit = sc.world3d && sc.world3d.frame(t, camera) === true;
     LOOK.begin(col(sc.clear));
     // the cast only casts its shadow here; it is painted on top after the world's finish (look.js)
     cast.forEach((m) => { m.material.colorWrite = false; m.material.depthWrite = false; });
-    renderer.render(sc.scene, camera);
+    // see-through things must not hide the cast, which is added later over this same depth
+    const thin = new Set(); if (cast.length) sc.scene.traverse((o) => { for (const m of o.material ? [].concat(o.material) : []) if (m.transparent && m.depthWrite) thin.add(m); }); thin.forEach((m) => { m.depthWrite = false; });
+    if (lit) renderer.shadowMap.autoUpdate = false;
+    renderer.render(sc.scene, camera); renderer.shadowMap.autoUpdate = true; thin.forEach((m) => { m.depthWrite = true; });
     cast.forEach((m) => { m.material.colorWrite = true; m.material.depthWrite = true; });
     if (sc.world3d && spec.ao !== false) LOOK.ao(sc.scene, camera, cast, { ...(sc.world3d.ao || {}), ...(spec.finish || {}), ...(typeof spec.ao === 'object' ? spec.ao : {}) });
     let sunAt = null;
@@ -742,7 +746,8 @@ async function init() {
   { const g = renderer.getContext(), ext = g.getExtension('WEBGL_debug_renderer_info'); window.__webgl = (ext && g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || 'webgl'; }
   try { await document.fonts.load('700 48px Fredoka'); await document.fonts.ready; } catch (e) { /* falls back to system fonts */ }
   await loadImages();
-  if (CLEAN && spec.look !== false) LOOK = createLook(renderer, W, H, spec.supersample ?? (/swiftshader|llvmpipe|software/i.test(window.__webgl) ? 1 : W * H > 2.2e6 ? 1.5 : W * H < 1e6 ? 1 : 2));
+  QUALITY.lite = spec.lite ?? /swiftshader|llvmpipe|software/i.test(window.__webgl);
+  if (CLEAN && spec.look !== false) LOOK = createLook(renderer, W, H, spec.supersample ?? (/swiftshader|llvmpipe|software/i.test(window.__webgl) ? 1 : W * H > 2.2e6 ? 1.5 : W * H < 1e6 ? 1 : 2), QUALITY.lite);
   buildOverlay();
   if (LOOK) grainMesh.visible = false; // the post pass already adds vignette and grain
   window.__info = { W, H, FPS, duration: spec.duration, frames: Math.ceil(spec.duration * FPS), style: CLEAN ? 'cartoon' : 'ink' };

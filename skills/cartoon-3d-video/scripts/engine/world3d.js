@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { landSky, makeSky, skyEnvironment, buildLandscape, LANDSCAPES, plant, weather, rnd as _r, TIME } from './nature.js';
+import { cullInstances, landSky, makeSky, skyEnvironment, buildLandscape, LANDSCAPES, plant, weather, rnd as _r, TIME } from './nature.js';
 import { makeBuild } from './build.js';
 import { makeCar } from './vehicles.js';
 import { buildInterior, furniture, INTERIORS, FURNITURE } from './interior.js';
@@ -448,7 +448,9 @@ export function buildWorld3D(renderer, scene, bg, light, F) {
     frame(t, camera) {
       TIME.value = t; if (root.parent !== scene) scene.add(root);
       const MT = materials(); MT.glass.emissiveIntensity = night * 1.5; MT.lamp.emissiveIntensity = 0.1 + night * 5;
-      if (W && W.water) W.water.reflect(renderer, scene, camera);
+      scene.userData.culled = root;
+      const mirrored = W && W.water && W.water.reflect(renderer, scene, camera);
+      cullInstances(root, camera); return !!mirrored; // true: this frame's shadows are already drawn
     },
     // keep the sun's shadow box around what the camera looks at
     follow(target, eye) {

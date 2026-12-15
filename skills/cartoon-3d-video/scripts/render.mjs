@@ -5,7 +5,7 @@
 //   node render.mjs <project>/spec.json                 -> <project>/out/video.mp4 (with audio)
 //   node render.mjs spec.json --stills 1,4.5,9          -> <project>/out/stills/*.jpg + sheet.jpg
 //   node render.mjs spec.json --stills auto             -> one still in the middle of every scene
-//   options: --draft (half resolution)  --scale 0.67 (render smaller, upscale to full size: faster without GPU)
+//   options: --fast (no GPU: 3D world at 3/4 size, sharp text, 24 frames/s)  --draft (half resolution)  --scale 0.67 (render smaller, upscale to full size: faster without GPU)
 //            --workers N  --from S --to S  --out file.mp4  --quality 0.92  --cpu (force software WebGL)
 //   in parts: --part 1/4 … --part 4/4 (separate runs) then --join (concat + audio mix)
 import { spawn, spawnSync } from 'node:child_process';
@@ -98,6 +98,7 @@ function resolveSpec(raw, projectDir, o) {
   }
   if (spec.audio?.sfx) spec.audio.sfx.forEach((s) => { s.t = abs(s.t); });
   spec.outWidth = spec.width; spec.outHeight = spec.height;
+  if (o.fast) { spec.supersample = Math.min(spec.supersample ?? 1, 0.75); if (!(spec.fps < 24)) spec.fps = 24; } // quick mode: 3D world at 3/4 size (titles and captions stay sharp), 24 frames/s
   const sc2 = o.draft ? 0.5 : o.scale ? Math.min(1, Math.max(0.25, parseFloat(o.scale))) : 1;
   if (sc2 < 1) { spec.width = Math.round((spec.width * sc2) / 2) * 2; spec.height = Math.round((spec.height * sc2) / 2) * 2; }
   if (o.draft) { spec.outWidth = spec.width; spec.outHeight = spec.height; }
@@ -161,7 +162,7 @@ async function main() {
   let gpu = !o.cpu;
   let cdp = await launchBrowser({ gpu });
   // probe WebGL once; without a usable GPU fall back to software rendering
-  try { const p0 = await openPage(cdp, url); const ok = await p0.ev('window.__webgl'); if (!ok) throw new Error('no webgl'); if (/swiftshader|llvmpipe|software/i.test(ok)) { gpu = false; console.log('No GPU here: software WebGL (slower; --scale 0.667 helps).'); } }
+  try { const p0 = await openPage(cdp, url); const ok = await p0.ev('window.__webgl'); if (!ok) throw new Error('no webgl'); if (/swiftshader|llvmpipe|software/i.test(ok)) { gpu = false; console.log('No GPU here: software WebGL (slower; --fast helps).'); } }
   catch (e) { if (!gpu) throw e; cdp.close(); gpu = false; console.log('GPU WebGL unavailable here: using software rendering (slower).'); cdp = await launchBrowser({ gpu }); }
   const extra = [];
   // safety net: stop cleanly before this computer runs out of memory

@@ -10,6 +10,17 @@
 
 *(Spanish summary at the end · Resumen en español al final)*
 
+## New in 2.3
+
+**Faster without a graphics card** (Claude.ai and other cloud sandboxes), with almost the same picture:
+
+- The world is no longer drawn twice per frame, and what the camera cannot see is skipped.
+- New `--fast` mode: titles and captions stay sharp, the 3D world is drawn at 3/4 size, 24 frames/s.
+- In a test limited to 4 CPU threads, 2 seconds of a detailed scene took 124 s, down from 269 s with the setting recommended before.
+- Claude now times a short sample and tells you the estimate before a full render.
+
+Still slow for long videos: a computer with a graphics card is many times faster.
+
 ## New in 2.2
 
 **Ask for (almost) anything.** If a place or a thing is not in the catalogue, Claude now builds it from parts, in the same look:
@@ -85,7 +96,7 @@ On Windows: copy `skills\cartoon-3d-video` to `%USERPROFILE%\.claude\skills\`.
 2. In **Settings → Capabilities**, turn on code execution and **Skills**, then upload the file.
 3. For the first video, Claude installs what it needs inside its sandbox (three.js, ffmpeg and a Chromium browser, from npm and pip). This needs the sandbox to have network access to package managers.
 
-In the cloud there is no graphics card, so rendering is slower. The skill uses software rendering at reduced resolution and, for long videos, renders in parts. For the voice, upload your recording or your ElevenLabs file.
+In the cloud there is no graphics card, so rendering is slower. The skill uses software rendering with its `--fast` mode (roughly a minute of work per second of video with 4 CPU threads, more in forests) and, for long videos, renders in parts. For the voice, upload your recording or your ElevenLabs file.
 
 ## Requirements (on your computer)
 
@@ -133,9 +144,9 @@ node render.mjs ../../../examples/construye-todo/spec.json
 |---|---|
 | PC with a GPU (GTX 1660), 3D worlds | ~7 frames/s → a 30 s short in ~2 min |
 | PC with a GPU (GTX 1660), 3D rooms | ~6 frames/s → a 30 s short in ~2.5 min |
-| No GPU / cloud (software, `--scale 0.667`), 2.5D sets | ~5 frames/s with 16 cores (fewer cores, proportionally slower) |
+| No GPU (software, `--fast`, 24 fps), 3D worlds, limited to 4 CPU threads | ~0.4 frames/s in a countryside scene → a 30 s short in ~30 min |
 
-The 3D worlds and rooms are much heavier and have not been timed without a GPU. Rendering a 3D room at 1080p takes about 3.5 GB of memory.
+Forests are slower and rooms faster. The no-GPU figure was measured on a PC limited to 4 threads, not on Claude.ai. Rendering a 3D room at 1080p takes about 3.5 GB of memory.
 
 ## How it works
 

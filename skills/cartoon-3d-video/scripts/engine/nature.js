@@ -193,8 +193,8 @@ export function broadleaf(seed, pal, q = 1, shape = {}) {
   const cy = H + R * 0.75, top = H + R * ((shape.tall ?? 1.55) + 0.4), cols = pal.map(C), dark = cols[0].clone().multiplyScalar(0.42);
   cl.forEach((c, ci) => {
     if (q && ci < N && ci % 2 === 0) limb(W, lean, [c[0], c[1], c[2]], 0.08, 0.025, bark, 5);
-    T.geo(new THREE.IcosahedronGeometry(c[3] * 0.8, q ? 2 : 1).translate(c[0], c[1], c[2]), '#' + dark.getHexString());
-    const n = Math.round((q ? 640 : 46) * (ci === N ? 1.6 : 1)), size = q ? 0.1 : 0.38, base = cols[Math.floor(r() * cols.length)];
+    T.geo(new THREE.IcosahedronGeometry(c[3] * 0.8, q === 1 ? 2 : 1).translate(c[0], c[1], c[2]), '#' + dark.getHexString());
+    const n = Math.round((q === 1 ? 640 : q ? 300 : 46) * (ci === N ? 1.6 : 1)), size = q === 1 ? 0.1 : q ? 0.143 : 0.38, base = cols[Math.floor(r() * cols.length)];
     for (let i = 0; i < n; i++) {
       const d = onSphere(r), rr = c[3] * (0.8 + r() * 0.3), p = [c[0] + d[0] * rr, c[1] + d[1] * rr * 0.86, c[2] + d[2] * rr];
       const nn = norm([d[0] * 0.6 + (p[0] - lean[0]) * 0.28, d[1] * 0.6 + (p[1] - cy) * 0.28 + 0.12, d[2] * 0.6 + (p[2] - lean[2]) * 0.28]);
@@ -289,13 +289,33 @@ export function scatter(geo, mat, spots, opt = {}) {
   im.castShadow = opt.cast !== false; im.receiveShadow = true; im.frustumCulled = false; if (opt.noAO) im.userData.noAO = true;
   return im;
 }
+// Draw only the instances a camera can see, nearest first (hidden pixels behind them are then skipped).
+// Same picture: shadows still use every instance.
+const CULL_F = new THREE.Frustum(), CULL_M = new THREE.Matrix4(), CULL_S = new THREE.Sphere();
+export function cullInstances(root, camera) {
+  camera.updateMatrixWorld(); CULL_F.setFromProjectionMatrix(CULL_M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const cp = camera.position;
+  root.traverse((im) => {
+    if (!im.isInstancedMesh || im.instanceMatrix.count < 12) return; let K = im.userData.cull;
+    if (!K) {
+      im.geometry.computeBoundingSphere(); const b = im.geometry.boundingSphere, n = im.instanceMatrix.count, all = im.instanceMatrix.array.slice(), m = new THREE.Matrix4(), sph = new Float32Array(n * 4); im.updateMatrixWorld();
+      for (let i = 0; i < n; i++) { CULL_S.copy(b).applyMatrix4(m.fromArray(all, i * 16).premultiply(im.matrixWorld)); sph.set([CULL_S.center.x, CULL_S.center.y, CULL_S.center.z, CULL_S.radius * 1.05 + 0.3], i * 4); }
+      K = im.userData.cull = { n, all, sph, col: im.instanceColor ? im.instanceColor.array.slice() : null, d: new Float32Array(n), vis: n };
+      im.onBeforeShadow = () => { im.count = K.n; }; im.onBeforeRender = () => { im.count = K.vis; };
+    }
+    const see = [], rest = []; for (let i = 0; i < K.n; i++) { const j = i * 4; CULL_S.center.set(K.sph[j], K.sph[j + 1], K.sph[j + 2]); CULL_S.radius = K.sph[j + 3]; if (CULL_F.intersectsSphere(CULL_S)) { K.d[i] = CULL_S.center.distanceToSquared(cp); see.push(i); } else rest.push(i); }
+    see.sort((a, b) => K.d[a] - K.d[b]); K.vis = see.length; im.count = K.n; const A = im.instanceMatrix.array, c = im.instanceColor && im.instanceColor.array, put = (i, o) => { for (let k = 0; k < 16; k++) A[o * 16 + k] = K.all[i * 16 + k]; if (c) for (let k = 0; k < 3; k++) c[o * 3 + k] = K.col[i * 3 + k]; };
+    see.forEach(put); if (im.castShadow) rest.forEach((i, o) => put(i, o + see.length));
+    im.instanceMatrix.needsUpdate = true; if (c) im.instanceColor.needsUpdate = true;
+  });
+}
+export const QUALITY = { lite: false };
 const TREES = {};
 const species = (key, make) => (TREES[key] ||= make());
 export const GREENS = ['#4f7f33', '#659a3c', '#7aae45'], AUTUMN = [['#b5481f', '#d3702a', '#e29433'], ['#c58a22', '#e0b038', '#eac65a'], ['#8e3524', '#b54a2c', '#cf6a3a'], ['#7f8a34', '#a3a13c', '#c4b048']];
 // plants trees of a kind, swapping to light far versions beyond `near` metres from `eye`
 export function plant(group, kind, spots, eye = [0, 12], near = 55) {
   const fm = floraMaterials(), V = 3, sets = {};
-  spots.forEach((s, i) => { const q = Math.hypot(s.x - eye[0], s.z - eye[1]) < near ? 1 : 0, v = (s.v ?? i) % (kind === 'autumn' ? 4 : V); (sets[`${kind}|${v}|${q}`] ||= []).push(s); });
+  spots.forEach((s, i) => { const ds = Math.hypot(s.x - eye[0], s.z - eye[1]), q = ds >= near ? 0 : QUALITY.lite && ds > (/bush/.test(kind) ? 13 : 24) && /tree|bush|autumn/.test(kind) ? 0.5 : 1, v = (s.v ?? i) % (kind === 'autumn' ? 4 : V); (sets[`${kind}|${v}|${q}`] ||= []).push(s); });
   for (const key of Object.keys(sets)) {
     const [k, v0, q0] = key.split('|'), v = +v0, q = +q0;
     const sp = species(key, () => k === 'pine' ? conifer(31 + v, ['#2f5a36', '#3c6b3c', '#4a7a42'], q, { h: 7 + v * 1.3, r: 1.5 + v * 0.15 })
@@ -359,7 +379,13 @@ function terrainMesh(height, o) { // one grid, dense in the middle, stretched to
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = warp((i / N) * 2 - 1), z = warp((j / N) * 2 - 1) - 20, k = (j * (N + 1) + i) * 3; p[k] = x * M; p[k + 1] = height(x, z) * M + o.F; p[k + 2] = z * M; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, terrainMaterial(o)); mesh.receiveShadow = true; mesh.castShadow = true; mesh.frustumCulled = false; return mesh;
+  const mt = terrainMaterial(o), G = new THREE.Group(), P = g.attributes.position, T = 14, w = Math.ceil(N / T), v = new THREE.Vector3();
+  for (let tj = 0; tj < T; tj++) for (let ti = 0; ti < T; ti++) {
+    const ix = [], bb = new THREE.Box3(); for (let j = tj * w; j < Math.min(N, (tj + 1) * w); j++) for (let i = ti * w; i < Math.min(N, (ti + 1) * w); i++) { const k = (j * N + i) * 6; for (let q = 0; q < 6; q++) { ix.push(idx[k + q]); bb.expandByPoint(v.fromBufferAttribute(P, idx[k + q])); } }
+    if (!ix.length) continue; const c = new THREE.BufferGeometry(); c.setAttribute('position', P); c.setAttribute('normal', g.attributes.normal); c.setIndex(ix); c.boundingBox = bb; c.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(c, mt); mesh.receiveShadow = true; mesh.castShadow = true; mesh.renderOrder = 5; G.add(mesh);
+  }
+  return G; // last: its costly shader skips what is already covered
 }
 
 // ------------------------------------------------------------------ water: planar reflection, ripples, depth colour, foam
@@ -395,7 +421,7 @@ function makeWater(level, o, light, sky, sunDir, height) {
     u.rm.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y - 0.05, 0)).applyMatrix4(cam.matrixWorldInverse); v4.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
     const P = cam.projectionMatrix, e = P.elements; vq.set((Math.sign(v4.x) + e[8]) / e[0], (Math.sign(v4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); v4.multiplyScalar(2 / v4.dot(vq)); e[2] = v4.x; e[6] = v4.y; e[10] = v4.z + 1; e[14] = v4.w;
-    const prev = renderer.getRenderTarget(), ac = renderer.autoClear; mesh.visible = false; renderer.autoClear = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(prev); renderer.autoClear = ac; mesh.visible = true;
+    const prev = renderer.getRenderTarget(), ac = renderer.autoClear; mesh.visible = false; if (scene.userData.culled) cullInstances(scene.userData.culled, cam); renderer.autoClear = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(prev); renderer.autoClear = ac; mesh.visible = true; return true;
   } };
 }
 
