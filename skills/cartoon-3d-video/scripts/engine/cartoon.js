@@ -111,8 +111,9 @@ export function drawCartoon(k, def, st) {
     else if (e === 'surprised') { k.shape(G.ellipse(x, ey + 0.02, 0.1, 0.13, 20), '#fff', { w: 0.04, flat: true }); k.fill(G.ellipse(x + 0.02 + (st.look || 0) * 0.6, ey + 0.02, 0.045, 0.065, 14), '#1d1720'); }
     else k.fill(G.ellipse(x + (st.look || 0), ey, 0.055, 0.085, 16), '#1d1720');
     const by = ey + 0.2;
-    if (e === 'angry') k.line([[x - s * 0.11, by + 0.06], [x + s * 0.09, by - 0.05]], { w: 0.06 });
-    else if (e === 'sad' || e === 'worried') k.line([[x - s * 0.11, by - 0.05], [x + s * 0.09, by + 0.05]], { w: 0.055 });
+    // brows: angry = inner ends pulled down; sad/worried = inner ends raised
+    if (e === 'angry') k.line([[x - s * 0.13, by - 0.07], [x + s * 0.1, by + 0.07]], { w: 0.075 });
+    else if (e === 'sad' || e === 'worried') k.line([[x - s * 0.11, by + 0.05], [x + s * 0.09, by - 0.05]], { w: 0.055 });
     else if (e === 'surprised') k.line(G.arc(x, by + 0.05, 0.1, 0.05, 30, 150, 8), { w: 0.05 });
     else if (e !== 'happy') k.line([[x - 0.09, by], [x + 0.09, by + (e === 'smug' && s > 0 ? 0.06 : 0.01)]], { w: 0.05 });
   }
@@ -128,7 +129,7 @@ export function drawCartoon(k, def, st) {
   else if (e === 'sad') k.line(G.arc(mx, my - 0.1, 0.12, 0.07, 30, 150, 10), { w: 0.045 });
   else if (e === 'surprised') k.shape(G.ellipse(mx, my - 0.02, 0.06, 0.08, 14), '#5b1f22', { w: 0.04, flat: true });
   else if (e === 'worried') k.line([[mx - 0.11, my], [mx - 0.04, my + 0.03], [mx + 0.04, my - 0.02], [mx + 0.11, my + 0.01]], { w: 0.04 });
-  else if (e === 'angry') k.line([[mx - 0.1, my - 0.02], [mx + 0.1, my - 0.02]], { w: 0.05 });
+  else if (e === 'angry') { k.shape(G.rrect(mx - 0.13, my - 0.1, 0.26, 0.11, 0.04), '#fff', { w: 0.04, flat: true }); k.line([[mx - 0.12, my - 0.045], [mx + 0.12, my - 0.045]], { w: 0.025 }); }
   else if (!P.mustache) k.line([[mx - 0.07, my], [mx + 0.07, my - 0.01]], { w: 0.045 });
   if (st.sweat) k.shape([[H[0] + r * 0.95, H[1] + 0.35], [H[0] + r * 0.88, H[1] + 0.18], [H[0] + r * 1.02, H[1] + 0.18]], '#bfe3f2', { w: 0.03 });
 

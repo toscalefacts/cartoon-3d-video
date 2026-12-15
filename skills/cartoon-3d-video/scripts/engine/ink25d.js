@@ -10,6 +10,12 @@ import { PROPS, SETS } from './library.js';
 import { drawCharacter, CHAR_SIZE } from './character.js';
 import { drawCartoon, CARTOON_SIZE } from './cartoon.js';
 import { SETS3D, groundCanvas, skyCanvas } from './world.js';
+import { createLook, resolveLight } from './look.js';
+import './city.js';
+import { buildWorld3D, makeModel, M as METRE } from './world3d.js';
+let CUT_TINT = '#f7f2ea'; // colour the 2D cut-outs are multiplied by inside 3D worlds (light preset: cutTint)
+let CAM3 = null; // free-camera keys of the scene being built
+let IN3D = false; // the scene being built is a real 3D world
 
 const FOV = 35;
 const D0 = 5 / Math.tan(((FOV / 2) * Math.PI) / 180); // camera distance: 10 units visible at z=0
@@ -22,7 +28,8 @@ const cache = new Map();
 const hw = (z) => (VW * (D0 - z)) / D0;
 const hh = (z) => (5 * (D0 - z)) / D0;
 const ENV = { hw, hh, FLOOR };
-const LIGHT_YAW = -0.75; // cast shadows fall back and to the right
+let LOOK = null; // post pass (bloom, grade, vignette) for the cartoon style; see look.js
+let SHADOW = { yaw: -0.75, opacity: 0.22, length: 0.7 }; // per scene, from its light preset
 
 // ---------------------------------------------------------------- layers
 function layerType(d) {
@@ -90,6 +97,10 @@ function drawText(k, d, st, box) {
 }
 
 function makeLayer(d, idx, sceneSeed) {
+  if (d.model) { // a 3D object (car, traffic light) in a 3D world
+    const mdl = makeModel(d, FLOOR);
+    return { d, type: 'model', model: mdl, mesh: mdl.group, tex: [], canv: [], id: d.id || 'model-' + idx, seed: idx, box: { w: 1, h: 1 }, anchor: 'bottom' };
+  }
   const type = layerType(d);
   let box, anchor = 'bottom', animated = false, draw;
   if (type === 'character') {
@@ -113,40 +124,69 @@ function makeLayer(d, idx, sceneSeed) {
     };
   }
   if (d.anchor) anchor = d.anchor;
+  const flat = !!d.flat; // lies on the ground (sidewalks, road markings)
+  if (flat) anchor = 'center';
   // titles/labels are fixed to the screen by default (camera moves don't crop them)
   const screen = type === 'text' ? d.screen !== false : !!d.screen;
   const z0 = screen ? 0 : d.z ?? 0, mag = D0 / Math.max(0.5, D0 - z0);
-  const blurAmt = CLEAN && !screen && d.blur !== false ? (d.blur ?? clamp((-z0 - 5) * 0.045, 0, 2.2)) : 0;
+  const blurAmt = CLEAN && !screen && !flat && !IN3D && d.blur !== false ? (d.blur ?? clamp((-z0 - 5) * 0.045, 0, 2.2)) : 0;
   const pad = 0.3 + blurAmt * 0.5, bw = box.w + pad * 2, bh = box.h + pad * 2;
-  const u = Math.max(6, Math.min(PXU * mag * (d.scale || 1), 2048 / bw, 2048 / bh));
+  // in 3D worlds the drawing gets the resolution of its closest shot, so close-ups stay sharp
+  let ppu = PXU * mag;
+  if (IN3D && !screen) { ppu = PXU * 1.5; if (CAM3) { ppu = 40; for (const k of CAM3) for (const q of [d, ...(d.move || [])]) { const e = Math.max(3, Math.hypot(k.pos[0] - (q.x ?? d.x ?? 0), k.pos[1] - (q.y ?? d.y ?? FLOOR) - 1.8, k.pos[2] - (q.z ?? d.z ?? 0))); ppu = Math.max(ppu, (H / 2 / (e * Math.tan(((k.fov ?? FOV) * Math.PI) / 360))) * 1.5); } } }
+  const cap = IN3D ? 3072 : 2048, u = Math.max(6, Math.min(ppu * (d.scale || 1), cap / bw, cap / bh));
   const cw = Math.ceil(bw * u), ch = Math.ceil(bh * u);
   const variants = animated || CLEAN || spec.boil === false ? 1 : 3;
   const canv = [], tex = [];
   for (let i = 0; i < variants; i++) {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     canv.push(c); tex.push(t);
   }
   const geo = new THREE.PlaneGeometry(bw, bh);
   if (anchor === 'bottom') geo.translate(0, bh / 2 - pad, 0);
   const mat = new THREE.MeshBasicMaterial({ map: tex[0], transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false, fog: true });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.renderOrder = z0 * 100 + idx * 0.01;
+  // flat decals sit on the ground under everything; side facades (ry) are drawn behind whatever stands in the street
+  mesh.renderOrder = flat ? -8000 + (d.order || 0) + idx * 0.01 : d.ry ? -3000 + z0 * 0.5 + idx * 0.001 : z0 * 100 + idx * 0.01;
+  if (flat) mesh.rotation.x = -Math.PI / 2;
+  if (IN3D && !screen) { // a cut-out standing in a real 3D world: depth-tested, casts a real shadow, turns to face the camera
+    mat.depthTest = true; mat.depthWrite = true; mat.alphaTest = 0.5; mat.transparent = false; mat.alphaToCoverage = true;
+    mesh.renderOrder = 0; mesh.castShadow = type !== 'text';
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex[0], alphaTest: 0.5 });
+    if (type !== 'text') {
+      // sit the flat drawing in the scene's light: tinted like the daylight, a touch darker towards the feet
+      // (as real bounce light does), so it reads as standing in the street rather than pasted on top
+      const pos = geo.attributes.position, ys = [];
+      for (let i = 0; i < pos.count; i++) ys.push(pos.getY(i));
+      const y0 = Math.min(...ys), y1 = Math.max(...ys), cols = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) { const f = 0.84 + 0.16 * clamp((pos.getY(i) - y0) / Math.max(1e-6, y1 - y0) * 1.6, 0, 1); cols[i * 3] = cols[i * 3 + 1] = cols[i * 3 + 2] = f; }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      mat.vertexColors = true; mat.color.set(CUT_TINT);
+    }
+  }
+  if (d.ry) mesh.rotation.y = (d.ry * Math.PI) / 180;
   const id = d.id || `${type}-${d.kind || d.preset || ''}-${idx}`;
   // depth of field: far scenery is drawn slightly blurred (cartoon style)
   const blur = blurAmt;
-  const L = { d, type, box, anchor, animated, draw, canv, tex, drawn: new Array(variants).fill(false), mesh, u, pad, id, seed: (hashStr(id) ^ sceneSeed) >>> 0, lastKey: null, blur, screen };
+  const L = { d, type, flat, in3d: IN3D && !screen, box, anchor, animated, draw, canv, tex, drawn: new Array(variants).fill(false), mesh, u, pad, id, seed: (hashStr(id) ^ sceneSeed) >>> 0, lastKey: null, blur, screen };
   // cast shadow on the ground (cartoon style): the layer's own silhouette laid flat + a contact blob
   const grounded = !screen && anchor === 'bottom' && type !== 'text' && Math.abs((d.y ?? FLOOR) - FLOOR) < 0.25;
-  if (CLEAN && grounded && d.shadow !== false && !['ground', 'floor', 'road', 'wall', 'hills', 'mesa', 'water', 'wash', 'skyline'].includes(d.kind)) {
+  if (CLEAN && !IN3D && grounded && !flat && !d.ry && d.shadow !== false && !['ground', 'floor', 'road', 'wall', 'hills', 'mesa', 'water', 'wash', 'skyline'].includes(d.kind)) {
     const smat = new THREE.MeshBasicMaterial({ map: tex[0], color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, depthTest: false, toneMapped: false, fog: true });
     const sh = new THREE.Mesh(geo, smat);
-    sh.rotation.order = 'YXZ'; sh.rotation.y = LIGHT_YAW; sh.rotation.x = -Math.PI / 2;
+    sh.rotation.order = 'YXZ'; sh.rotation.y = SHADOW.yaw; sh.rotation.x = -Math.PI / 2;
     sh.renderOrder = -5000 + z0;
-    L.shadow = sh;
+    L.shadow = sh; L.shOp = SHADOW.opacity; L.shLen = SHADOW.length;
     const blob = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ map: blobTexture(), color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, depthTest: false, toneMapped: false }));
     blob.rotation.x = -Math.PI / 2; blob.renderOrder = -4999 + z0;
     L.blob = blob; L.blobR = Math.min(box.w * 0.42, type === 'character' ? 0.75 : box.w * 0.45);
+  }
+  // in real 3D worlds a soft contact shadow under the feet (the sun shadow alone leaves them floating)
+  if (IN3D && !screen && !flat && type === 'character' && d.shadow !== false) {
+    const cb = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ map: blobTexture(), color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    cb.rotation.x = -Math.PI / 2;
+    L.cblob = cb; L.cblobR = Math.min(box.w * 0.4, 0.7);
   }
   return L;
 }
@@ -204,6 +244,15 @@ function timeline(list, single, ts, key) {
 const LOOP_POSES = new Set(['wave', 'cheer', 'explain']);
 
 function updateLayer(L, ts, tAbs, frame) {
+  if (L.type === 'model') {
+    const d = L.d, at = d.at ?? 0, until = d.until ?? Infinity;
+    L.mesh.visible = ts >= at && ts <= until;
+    const base = { x: d.x ?? 0, y: d.y ?? FLOOR, z: d.z ?? 0, ry: d.ry ?? 0, rx: d.rx ?? 0, rz: d.rz ?? 0, scale: d.scale ?? 1 };
+    const p = sampleKeys(d.move, ts, base);
+    L.mesh.position.set(p.x, p.y, p.z); L.mesh.rotation.set((p.rx * Math.PI) / 180, (p.ry * Math.PI) / 180, (p.rz * Math.PI) / 180, 'YXZ'); L.mesh.scale.setScalar(p.scale);
+    L.model.update({ x: p.x, z: p.z, ts, dt: 1 / FPS });
+    return;
+  }
   const d = L.d, isText = L.type === 'text' && CLEAN;
   // titles animate in by default (also at the start of a scene) and leave just before the scene ends
   const at = d.at ?? (isText ? 0.15 : 0);
@@ -213,9 +262,10 @@ function updateLayer(L, ts, tAbs, frame) {
   const visible = ts >= at && ts <= until + (exit !== 'none' ? XD : 0);
   L.mesh.visible = visible;
   if (L.shadow) { L.shadow.visible = visible; L.blob.visible = visible; }
+  if (L.cblob) L.cblob.visible = visible;
   if (!visible) return;
   const isChar = L.type === 'character';
-  const baseY = d.y ?? (L.anchor === 'bottom' ? FLOOR : 0);
+  const baseY = d.y ?? (L.anchor === 'bottom' || L.flat ? FLOOR : 0);
   const base = { x: d.x ?? 0, y: baseY, z: d.z ?? 0, scale: d.scale ?? 1, rot: d.rot ?? 0, opacity: d.opacity ?? 1 };
   let { x, y, z, scale, rot, opacity } = sampleKeys(d.move, ts, base);
   let sx = 1, sy = 1;
@@ -288,20 +338,28 @@ function updateLayer(L, ts, tAbs, frame) {
     key = String(frame >> 1);
     st.t = (frame - (frame % 2)) / FPS - (d.at ?? 0);
   }
-  L.mesh.position.set(x, y, L.screen ? 0 : z);
+  L.mesh.position.set(x, L.flat ? y + 0.004 : y, L.screen ? 0 : z);
   L.mesh.rotation.z = (rot * Math.PI) / 180;
+  if (L.in3d && !L.flat && d.ry == null) { L.mesh.rotation.order = 'YXZ'; L.mesh.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z); }
   const mirror = (face === 'left' ? -1 : 1) * (d.flip ? -1 : 1);
   L.mesh.scale.set(scale * sx * mirror, scale * sy, 1);
   L.mesh.material.opacity = clamp(opacity, 0, 1);
   if (L.shadow) {
     const lift = Math.max(0, y - baseY);
     L.shadow.position.set(x, FLOOR + 0.005, z);
-    L.shadow.scale.set(scale * sx * mirror, scale * sy * 0.7, 1);
-    L.shadow.material.opacity = 0.22 * clamp(opacity, 0, 1) * clamp(1 - lift / 3, 0, 1);
+    L.shadow.scale.set(scale * sx * mirror, scale * sy * L.shLen, 1);
+    L.shadow.material.opacity = L.shOp * clamp(opacity, 0, 1) * clamp(1 - lift / 3, 0, 1);
     L.blob.position.set(x, FLOOR + 0.01, z + 0.05);
     const br = L.blobR * scale * sx * (1 - clamp(lift / 4, 0, 0.6));
     L.blob.scale.set(br, br * 0.45, 1);
     L.blob.material.opacity = 0.33 * clamp(opacity, 0, 1) * clamp(1 - lift / 4, 0.2, 1);
+  }
+  if (L.cblob) {
+    const ground = Math.min(y, baseY), lift = Math.max(0, y - ground);
+    L.cblob.position.set(x, ground + 0.02, z);
+    const br = L.cblobR * scale * (1 - clamp(lift / 4, 0, 0.5));
+    L.cblob.scale.set(br, br * 0.55, 1);
+    L.cblob.material.opacity = 0.5 * clamp(opacity, 0, 1) * clamp(1 - lift / 3, 0.15, 1);
   }
   if (L.animated) {
     if (key !== L.lastKey) { redraw(L, 0, st); L.lastKey = key; }
@@ -332,10 +390,12 @@ function canvasTex(c, repeat) {
 }
 
 // cartoon: sky backdrop + ground plane + fog
-function buildWorld(scene, S, i) {
+function buildWorld(scene, S, i, light) {
   const bg = typeof S.bg === 'string' ? { set: S.bg } : S.bg || {};
   const set = (SETS3D[bg.set] || SETS3D.studio)(ENV);
-  const sky = { ...set.sky, ...(bg.sky || {}) };
+  // outdoor sets take the sky and haze of the scene's light preset (interiors keep their walls)
+  const outdoor = !set.sky?.color, lit = outdoor && light?.sky && !bg.sky;
+  const sky = { ...set.sky, ...(lit ? light.sky : {}), ...(bg.sky || {}) };
   const ground = { ...set.ground, ...(bg.ground || {}) };
   const horizon = sky.color || sky.horizon || '#dfe8ee';
   // sky
@@ -357,17 +417,25 @@ function buildWorld(scene, S, i) {
   }
   // fog toward the horizon colour (interiors: none)
   const fog = bg.fog === false || set.fog === null ? null : { near: 28, far: 260, ...(set.fog || {}), ...(typeof bg.fog === 'object' ? bg.fog : {}) };
-  if (fog) scene.fog = new THREE.Fog(new THREE.Color(fog.color || horizon), fog.near, fog.far);
-  return { layers: set.layers || [], clear: horizon };
+  if (fog) scene.fog = new THREE.Fog(new THREE.Color(fog.color || (lit && light.fog) || horizon), fog.near, fog.far);
+  return { layers: set.layers || [], clear: horizon, outdoor };
 }
 
 function buildScene(i) {
   const S = spec.scenes[i];
   const scene = new THREE.Scene();
   const seed = hashStr('scene' + i);
-  let setLayers = [], clear;
-  if (CLEAN) {
-    const w = buildWorld(scene, S, i); setLayers = w.layers; clear = w.clear;
+  let setLayers = [], clear, outdoor = false;
+  const light = CLEAN ? resolveLight(spec.light, S.light) : null;
+  if (light) SHADOW = { yaw: -0.75, opacity: 0.22, length: 0.7, ...(light.shadow || {}) };
+  CUT_TINT = (light && light.cutTint) || '#f7f2ea';
+  const bg3 = S.bg && typeof S.bg === 'object' && S.bg.world ? S.bg : null;
+  IN3D = CLEAN && !!bg3; CAM3 = Array.isArray(S.camera) && S.camera.some((k) => k.pos) ? S.camera.filter((k) => k.pos) : null;
+  let world3d = null, look = light;
+  if (IN3D) {
+    world3d = buildWorld3D(renderer, scene, bg3, light, FLOOR); clear = light.fog || '#cfe3f2'; outdoor = !world3d.indoor; look = world3d.look || light;
+  } else if (CLEAN) {
+    const w = buildWorld(scene, S, i, light); setLayers = w.layers; clear = w.clear; outdoor = w.outdoor;
   } else {
     const paper = S.bg?.paper || spec.paper || PAL.paper; clear = paper;
     const back = new THREE.Mesh(new THREE.PlaneGeometry(hw(-60) * 4, hh(-60) * 4), new THREE.MeshBasicMaterial({ map: paperTexture(paper, 77 + i), depthWrite: false, depthTest: false, toneMapped: false }));
@@ -382,12 +450,13 @@ function buildScene(i) {
   const layers = defs.map((d, idx) => makeLayer(d, idx, seed));
   layers.forEach((L) => { L.sceneDur = S.end - S.start; });
   const screenScene = new THREE.Scene();
-  layers.forEach((L) => { (L.screen ? screenScene : scene).add(L.mesh); if (L.shadow) { scene.add(L.shadow); scene.add(L.blob); } });
-  return { S, scene, screenScene, layers, start: S.start, end: S.end, clear };
+  layers.forEach((L) => { (L.screen ? screenScene : scene).add(L.mesh); if (L.shadow) { scene.add(L.shadow); scene.add(L.blob); } if (L.cblob) scene.add(L.cblob); });
+  IN3D = false;
+  return { S, scene, screenScene, layers, world3d, start: S.start, end: S.end, clear, light: look, outdoor, sun: layers.find((L) => L.d.kind === 'sun' && !L.screen) };
 }
 
 function disposeScene(v) {
-  v.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); const m = o.material; if (m.map && m.map !== _blob) m.map.dispose(); m.dispose(); } });
+  v.scene.traverse((o) => { if (o.isLight && o.dispose) o.dispose(); if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); const m = o.material; if (m.map && m.map !== _blob) m.map.dispose(); m.dispose(); } });
   v.layers.forEach((L) => L.tex.forEach((t) => t.dispose()));
 }
 
@@ -409,6 +478,21 @@ function updateCamera(sc, ts) {
   if (keys && !Array.isArray(keys)) keys = [{ t: 0, ...(keys.from || {}) }, { t: 'end', ease: keys.ease, ...(keys.to || {}) }];
   if (!keys) { const dir = hashStr('cam' + sc.start) % 2 ? 1 : -1; keys = [{ t: 0, zoom: 1, yaw: -2 * dir }, { t: 'end', zoom: 1.07, yaw: 2 * dir }]; }
   keys = keys.map((k) => ({ ...k, t: k.t === 'end' ? dur : k.t }));
+  if (keys.some((k) => k.pos || k.px != null)) { // free camera: { t, pos: [x, y, z], look: [x, y, z], fov }
+    const flat = keys.map((k) => { const o = { ...k }; if (k.pos) [o.px, o.py, o.pz] = k.pos; if (k.look) [o.lx, o.ly, o.lz] = k.look; delete o.pos; delete o.look; return o; });
+    const c = sampleKeys(flat, ts, { px: 0, py: 0, pz: D0, lx: 0, ly: 0, lz: 0, fov: FOV, roll: 0 });
+    let ox = 0, oy = 0, zoom = 1;
+    for (const s of S.shake || []) { const q = (ts - s.t) / (s.dur || 0.4); if (q >= 0 && q <= 1) { const a = (s.amp || 0.15) * (1 - q); ox += Math.sin(ts * 63) * a; oy += Math.cos(ts * 51) * a; } }
+    if (spec.handheld !== false) { const a = typeof spec.handheld === 'number' ? spec.handheld : 1; ox += (Math.sin(ts * 0.73) + Math.sin(ts * 1.37 + 1)) * 0.02 * a; oy += (Math.sin(ts * 0.61 + 2) + Math.sin(ts * 1.13)) * 0.016 * a; }
+    for (const p of S.punch || []) { const q = ts - p.t, amt = p.amt ?? 0.08; if (q >= 0 && q < 0.8) zoom *= 1 + amt * (q < 0.07 ? q / 0.07 : Math.exp(-(q - 0.07) * 7)); }
+    camera.position.set(c.px + ox, c.py + oy, c.pz);
+    camera.up.set(Math.sin((c.roll * Math.PI) / 180), Math.cos((c.roll * Math.PI) / 180), 0);
+    camera.lookAt(c.lx + ox, c.ly + oy, c.lz);
+    const fov = c.fov / zoom; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    if (sc.world3d) sc.world3d.follow(new THREE.Vector3(c.lx, FLOOR, c.lz), camera.position);
+    return;
+  }
+  if (camera.fov !== FOV) { camera.fov = FOV; camera.updateProjectionMatrix(); }
   const c = sampleKeys(keys, ts, { x: 0, y: 0, zoom: 1, yaw: 0, pitch: 0, roll: 0, height: 0 });
   for (const s of S.shake || []) {
     const q = (ts - s.t) / (s.dur || 0.4);
@@ -420,6 +504,7 @@ function updateCamera(sc, ts) {
   camera.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * dist, c.y + c.height + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
   camera.up.set(Math.sin((c.roll * Math.PI) / 180), Math.cos((c.roll * Math.PI) / 180), 0);
   camera.lookAt(c.x, c.y, 0);
+  if (sc.world3d) sc.world3d.follow(new THREE.Vector3(c.x, FLOOR, 0), camera.position);
 }
 
 // ---------------------------------------------------------------- overlay (captions, transitions, grain / vignette)
@@ -556,11 +641,27 @@ function drawOverlay(t, frame) {
 let scrCam; // fixed camera for screen-space titles
 function renderAt(t, frame) {
   const i = sceneIndexAt(t), sc = getScene(i), ts = t - sc.start;
-  sc.layers.forEach((L) => updateLayer(L, ts, t, frame));
   updateCamera(sc, ts);
-  renderer.setClearColor(col(sc.clear));
-  renderer.clear();
-  renderer.render(sc.scene, camera);
+  sc.layers.forEach((L) => updateLayer(L, ts, t, frame));
+  if (LOOK) {
+    const cast = sc.world3d && spec.ao !== false ? sc.layers.filter((L) => L.in3d).map((L) => L.mesh) : [];
+    if (sc.world3d) sc.world3d.frame(t, camera);
+    LOOK.begin(col(sc.clear));
+    // the cast only casts its shadow here; it is painted on top after the world's finish (look.js)
+    cast.forEach((m) => { m.material.colorWrite = false; m.material.depthWrite = false; });
+    renderer.render(sc.scene, camera);
+    cast.forEach((m) => { m.material.colorWrite = true; m.material.depthWrite = true; });
+    if (sc.world3d && spec.ao !== false) LOOK.ao(sc.scene, camera, cast, { ...(sc.world3d.ao || {}), ...(spec.finish || {}), ...(typeof spec.ao === 'object' ? spec.ao : {}) });
+    let sunAt = null;
+    if (sc.world3d && sc.world3d.indoor) sunAt = [-9, -9];
+    else if (sc.world3d) { const p = camera.position.clone().addScaledVector(sc.world3d.sunDir, 1000).project(camera); if (p.z < 1 && Math.abs(p.x) < 1.6 && Math.abs(p.y) < 1.6) sunAt = [p.x * 0.5 + 0.5, p.y * 0.5 + 0.5]; else sunAt = [-9, -9]; }
+    else if (sc.sun && sc.sun.mesh.visible) { const p = sc.sun.mesh.position.clone().project(camera); if (p.z < 1) sunAt = [p.x * 0.5 + 0.5, p.y * 0.5 + 0.5]; }
+    LOOK.end(sc.light, frame, sunAt, sc.outdoor);
+  } else {
+    renderer.setClearColor(col(sc.clear));
+    renderer.clear();
+    renderer.render(sc.scene, camera);
+  }
   renderer.render(sc.screenScene, scrCam);
   drawOverlay(t, frame);
   renderer.render(ovScene, ovCam);
@@ -587,12 +688,15 @@ async function init() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.autoClear = false;
-  camera = new THREE.PerspectiveCamera(FOV, W / H, 0.1, 1200);
+  camera = new THREE.PerspectiveCamera(FOV, W / H, 0.5, 4200);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scrCam = new THREE.PerspectiveCamera(FOV, W / H, 0.1, 100); scrCam.position.set(0, 0, D0); scrCam.lookAt(0, 0, 0);
   { const g = renderer.getContext(), ext = g.getExtension('WEBGL_debug_renderer_info'); window.__webgl = (ext && g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || 'webgl'; }
   try { await document.fonts.load('700 48px Fredoka'); await document.fonts.ready; } catch (e) { /* falls back to system fonts */ }
   await loadImages();
+  if (CLEAN && spec.look !== false) LOOK = createLook(renderer, W, H, spec.supersample ?? (/swiftshader|llvmpipe|software/i.test(window.__webgl) ? 1 : W * H > 2.2e6 ? 1.5 : W * H < 1e6 ? 1 : 2));
   buildOverlay();
+  if (LOOK) grainMesh.visible = false; // the post pass already adds vignette and grain
   window.__info = { W, H, FPS, duration: spec.duration, frames: Math.ceil(spec.duration * FPS), style: CLEAN ? 'cartoon' : 'ink' };
   window.__ready = true;
 }

@@ -1,0 +1,681 @@
+{
+ "format": "vertical",
+ "style": "cartoon",
+ "fps": 30,
+ "light": "day",
+ "duration": 23.4,
+ "audio": {
+  "music": "audio/music.wav",
+  "musicVolume": 0.5
+ },
+ "scenes": [
+  {
+   "start": 0,
+   "end": 2.6,
+   "light": "morning",
+   "bg": {
+    "world": "countryside",
+    "seed": 12
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      3,
+      2.4,
+      13
+     ],
+     "look": [
+      0,
+      1.6,
+      -20
+     ],
+     "fov": 52
+    },
+    {
+     "t": "end",
+     "pos": [
+      1.5,
+      2.2,
+      10
+     ],
+     "look": [
+      0,
+      1.8,
+      -20
+     ],
+     "fov": 52,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "preset": "mara",
+     "x": -0.8,
+     "z": 0,
+     "face": "right",
+     "move": [
+      {
+       "t": 0,
+       "x": -0.8,
+       "z": 0
+      },
+      {
+       "t": 2.6,
+       "x": 1.4,
+       "z": 0,
+       "ease": "linear"
+      }
+     ],
+     "exprs": [
+      {
+       "t": 0,
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "text": "Campo",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 2.6,
+   "end": 5.2,
+   "light": "day",
+   "bg": {
+    "world": "forest",
+    "seed": 7
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      1.5,
+      1.8,
+      14
+     ],
+     "look": [
+      0,
+      2,
+      -20
+     ],
+     "fov": 52
+    },
+    {
+     "t": "end",
+     "pos": [
+      1,
+      1.8,
+      11
+     ],
+     "look": [
+      0,
+      2.2,
+      -20
+     ],
+     "fov": 52,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "preset": "dani",
+     "x": -1.4,
+     "z": -1,
+     "face": "right",
+     "move": [
+      {
+       "t": 0,
+       "x": -1.4,
+       "z": -1
+      },
+      {
+       "t": 2.6,
+       "x": 1.0,
+       "z": -1,
+       "ease": "linear"
+      }
+     ],
+     "exprs": [
+      {
+       "t": 0,
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "text": "Bosque",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 5.2,
+   "end": 7.8,
+   "light": "day",
+   "bg": {
+    "world": "mountains",
+    "seed": 7
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      3,
+      2.2,
+      15
+     ],
+     "look": [
+      0,
+      3.4,
+      -20
+     ],
+     "fov": 52
+    },
+    {
+     "t": "end",
+     "pos": [
+      2,
+      2.6,
+      12
+     ],
+     "look": [
+      0,
+      4.2,
+      -20
+     ],
+     "fov": 52,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "preset": "leo",
+     "x": 0.9,
+     "z": 1,
+     "poses": [
+      {
+       "t": 0,
+       "pose": "idle"
+      },
+      {
+       "t": 0.8,
+       "pose": "cheer"
+      }
+     ],
+     "exprs": [
+      {
+       "t": 0,
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "text": "Monta\u00f1a",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 7.8,
+   "end": 10.4,
+   "light": "day",
+   "bg": {
+    "world": "road",
+    "seed": 7
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      -6,
+      1.0,
+      -6
+     ],
+     "look": [
+      2.5,
+      0.6,
+      -26
+     ],
+     "fov": 50
+    },
+    {
+     "t": "end",
+     "pos": [
+      -6.5,
+      0.8,
+      -4
+     ],
+     "look": [
+      4,
+      0.4,
+      -18
+     ],
+     "fov": 50,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "model": "car",
+     "type": "sedan",
+     "color": "#b8322c",
+     "lights": true,
+     "x": 4.3,
+     "z": -60,
+     "ry": -90,
+     "move": [
+      {
+       "t": 0,
+       "z": -58
+      },
+      {
+       "t": 2.6,
+       "z": -14,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "text": "Carretera",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 10.4,
+   "end": 13.0,
+   "light": "gold",
+   "bg": {
+    "world": "beach",
+    "seed": 3
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      5,
+      2.4,
+      14
+     ],
+     "look": [
+      -3,
+      1.0,
+      -20
+     ],
+     "fov": 52
+    },
+    {
+     "t": "end",
+     "pos": [
+      3.5,
+      2.2,
+      12
+     ],
+     "look": [
+      -3,
+      1.2,
+      -20
+     ],
+     "fov": 52,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "preset": "nora",
+     "x": 0.0,
+     "z": 0,
+     "face": "right",
+     "move": [
+      {
+       "t": 0,
+       "x": 0.0,
+       "z": 0
+      },
+      {
+       "t": 2.6,
+       "x": 1.8,
+       "z": 0,
+       "ease": "linear"
+      }
+     ],
+     "exprs": [
+      {
+       "t": 0,
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "text": "Playa",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 13.0,
+   "end": 15.6,
+   "light": "day",
+   "bg": {
+    "world": "desert",
+    "seed": 7
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      3,
+      1.6,
+      14
+     ],
+     "look": [
+      0,
+      2.6,
+      -20
+     ],
+     "fov": 52
+    },
+    {
+     "t": "end",
+     "pos": [
+      1.5,
+      1.6,
+      11.5
+     ],
+     "look": [
+      0,
+      3.0,
+      -20
+     ],
+     "fov": 52,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "preset": "dani",
+     "x": -0.7,
+     "z": 0,
+     "face": "right",
+     "move": [
+      {
+       "t": 0,
+       "x": -0.7,
+       "z": 0
+      },
+      {
+       "t": 2.6,
+       "x": 1.2,
+       "z": 0,
+       "ease": "linear"
+      }
+     ],
+     "exprs": [
+      {
+       "t": 0,
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "text": "Desierto",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 15.6,
+   "end": 18.2,
+   "light": "day",
+   "bg": {
+    "world": "autumn",
+    "seed": 7
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      2,
+      1.8,
+      14
+     ],
+     "look": [
+      0,
+      1.9,
+      -20
+     ],
+     "fov": 52
+    },
+    {
+     "t": "end",
+     "pos": [
+      1.2,
+      1.8,
+      11
+     ],
+     "look": [
+      0,
+      2.1,
+      -20
+     ],
+     "fov": 52,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "preset": "mara",
+     "x": -1.2,
+     "z": 0,
+     "face": "right",
+     "move": [
+      {
+       "t": 0,
+       "x": -1.2,
+       "z": 0
+      },
+      {
+       "t": 2.6,
+       "x": 0.9,
+       "z": 0,
+       "ease": "linear"
+      }
+     ],
+     "exprs": [
+      {
+       "t": 0,
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "text": "Oto\u00f1o",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 18.2,
+   "end": 20.8,
+   "light": "morning",
+   "bg": {
+    "world": "snow",
+    "seed": 7
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      3,
+      2.2,
+      14
+     ],
+     "look": [
+      0,
+      2.8,
+      -20
+     ],
+     "fov": 52
+    },
+    {
+     "t": "end",
+     "pos": [
+      2,
+      2.4,
+      11.5
+     ],
+     "look": [
+      0,
+      3.2,
+      -20
+     ],
+     "fov": 52,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "preset": "leo",
+     "x": -0.6,
+     "z": 0,
+     "face": "right",
+     "move": [
+      {
+       "t": 0,
+       "x": -0.6,
+       "z": 0
+      },
+      {
+       "t": 2.6,
+       "x": 1.3,
+       "z": 0,
+       "ease": "linear"
+      }
+     ],
+     "exprs": [
+      {
+       "t": 0,
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "text": "Nieve",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "start": 20.8,
+   "end": 23.4,
+   "light": "night",
+   "bg": {
+    "world": "town",
+    "seed": 7
+   },
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      9.5,
+      0.9,
+      6
+     ],
+     "look": [
+      7.5,
+      2.6,
+      -30
+     ],
+     "fov": 54
+    },
+    {
+     "t": "end",
+     "pos": [
+      8.5,
+      1.0,
+      3
+     ],
+     "look": [
+      7.5,
+      2.6,
+      -30
+     ],
+     "fov": 54,
+     "ease": "linear"
+    }
+   ],
+   "layers": [
+    {
+     "model": "car",
+     "type": "suv",
+     "color": "#4d6b8a",
+     "lights": true,
+     "x": 4.0,
+     "z": -60,
+     "ry": -90,
+     "move": [
+      {
+       "t": 0,
+       "z": -62
+      },
+      {
+       "t": 2.6,
+       "z": -18,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "preset": "nora",
+     "x": 12.5,
+     "y": -1.81,
+     "z": -19,
+     "face": "left"
+    },
+    {
+     "text": "Noche",
+     "size": 0.62,
+     "box": "label",
+     "x": 0,
+     "y": 3.7,
+     "at": 0.15
+    }
+   ]
+  }
+ ]
+}

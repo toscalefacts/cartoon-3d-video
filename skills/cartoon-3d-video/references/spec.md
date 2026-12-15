@@ -9,6 +9,7 @@ One JSON file describes the whole video. Paths are relative to the spec's folder
 4. Layers: characters, props, text, images
 5. Animation: move, enter/exit, idle
 6. Camera and transitions
+6b. Light and look (time of day, glow, colour grade)
 7. Captions and audio
 8. Catalogue: characters, poses, expressions, props, environments
 9. Complete example
@@ -19,6 +20,7 @@ One JSON file describes the whole video. Paths are relative to the spec's folder
 {
   "format": "vertical",          // vertical 1080x1920 | horizontal 1920x1080 | square 1080x1080
   "style": "cartoon",            // cartoon (default) | ink
+  "light": "day",                // day | morning | gold (sunset) | blue (dusk) | night | overcast — see §6b
   "fps": 30,
   "audio": { "voice": "audio/voice.wav", "music": "audio/music.wav", "musicVolume": 0.5, "sfx": [] },
   "captions": true,              // or an object, see §7; omit for none
@@ -47,6 +49,7 @@ Optional: `width`/`height` (override format), `duration` (defaults to voice leng
 - Times **inside a scene are relative to the scene start** (seconds), or line references resolved for you:
   `"L4"` = start of line 4 · `"L4.end"` = end of line 4 · `"L4+0.5"` / `"L4.end-0.3"` = with offset.
   Line refs work in `at`, `until`, `move[].t`, `poses[].t`, `exprs[].t`, `camera[].t`, `shake[].t`, `talk` windows and `audio.sfx[].t` (there they are absolute).
+- `light` on a scene overrides the top-level light for that scene (see §6b).
 - `bg`: environment name (string) or `{ "set": "park", "hide": ["bench"], "overrides": { "tree": { "color": "#c86" } }, "sky": {...}, "ground": {...}, "fog": false }`.
   - `sky`: `{ "top": "#6d9fd6", "horizon": "#d3e6f1", "clouds": 3 }` or `{ "color": "#..." }` for a flat backdrop.
   - `ground`: `{ "type": "dirt|grass|sand|snow|wood|tiles|road|stone|plain", "color": "#...", "tile": 7 }`.
@@ -113,6 +116,71 @@ User-supplied pictures only.
 - `yaw` orbits left/right in degrees (±3–10 shows parallax nicely), `pitch` looks from above/below, `roll` tilts, `height` raises the camera without changing the target.
 - Shorthand: `{ "from": {...}, "to": {...}, "ease": "inOut" }`. No camera = gentle automatic push-in with a slight orbit.
 - `transition` on a scene (into it): `cut` (default) | `fade` | `slide` (coloured panel; `color`) | `iris` | `wipe` (brush). `{ "type": "slide", "color": "#e2aa3c", "dur": 0.6 }`.
+
+## 6a. Real 3D worlds (preferred for every outdoor scene and for the rooms below)
+
+`"bg": { "world": "<name>", "seed": 7 }` builds a solid 3D place with a sun, real shadows, sky reflections, wind, and an illustrated finish. The cast stays 2D with its outlines and is drawn on top, sharp and opaque. Change `seed` for a different layout of the same place. Cartoon style only.
+
+| world | what is there |
+|---|---|
+| `town` | crossroads with brick houses, shops, trees, lamps, benches; windows and lamps light up with `night`/`blue` |
+| `countryside` (`meadow`) | meadow, dirt path, wooden fence, flowers, hills |
+| `forest` / `autumn` | woodland path; green with pines / red and gold with fallen leaves |
+| `mountains` (`lake`) | alpine peaks and a lake that mirrors them |
+| `road` (`highway`) | two-lane road with guard rail through a mountain valley |
+| `beach` | sand, surf, palms; the sea is towards -z |
+| `desert` | sand, cacti, red mesas |
+| `snow` | snowfield, snowy pines, peaks |
+
+- Extra `bg` options: `trees` (multiplier in landscapes, `false` in town), `grass` (multiplier or false), `clouds: false`, `sky: { top, horizon, cover }` (cover 0-1), `sun: { az, el, color, intensity }`, `fog: { near, far }`.
+- Scale: 2.6 units = 1 m; a character is ~4.6 units tall. Ground is at `y = FLOOR` (-2.2 vertical, -3.2 horizontal) and is flat around the origin; farther than ~25 units in landscapes it rolls, so keep the cast near x -8..8, z -8..4.
+- Use the free camera: `"camera": [{ "t": 0, "pos": [3, 1.8, 14], "look": [0, 2, -20], "fov": 50 }, { "t": "end", "pos": [2, 1.8, 11], "look": [0, 2.2, -20], "fov": 50, "ease": "linear" }]`. The view opens towards -z. In vertical format keep characters within about ±2 of the line of sight.
+- `town` layout (units, streets along x and z crossing at 0): carriageway |a| < 7.8, red bike lane to 12, pavement 12-19.8 raised 0.39 (so `y: -1.81` in vertical), facades at 19.8. Zebra crossings at |a| ~ 16. On `road`, lanes are centred at x = 4.6 and -4.6 (straight from z 10 to z -115).
+- 3D models (only inside these worlds): `{ "model": "car", "type": "sedan|hatch|suv|taxi", "color": "#b8322c", "x": 4.3, "z": -60, "ry": -90, "lights": true, "braking": false, "steer": 0, "move": [...] }`. Nose points to +x at `ry: 0`; `-90` drives towards the camera (+z), `90` away. Wheels turn by themselves; `lights` throws a real beam at night. `{ "model": "trafficlight", "states": [{ "t": 0, "state": "green" }, { "t": 2, "state": "red" }] }`.
+- Finish (top level): `"finish": { "brush": 0.55, "ink": 0.5 }` controls how hand-drawn the world looks (0 = plain 3D; brush up to 1). `"supersample"`: 1-2; by default 2 on a GPU in 1080p (1.5 above), 1 in software. Lower it to 1 only if rendering is too slow.
+### Interiors (furnished 3D rooms)
+
+Same syntax: `"bg": { "world": "living" }`. Sunlight enters through the left windows, lamps come on by themselves with `night`/`blue`, and reflections come from the room itself.
+
+| room | what is there |
+|---|---|
+| `living` | sofa, armchair, coffee table, rug, bookshelf, floor lamp, TV, plant, pictures |
+| `bedroom` | double bed, bedside lamps, wardrobe, armchair, rug |
+| `kitchen` | fitted units, sink under the window, oven and hob, fridge, dining table |
+| `classroom` (`school`) | chalkboard with a lesson, pupils' and teacher's desks, globe, map, bookcase |
+| `office` | desk with two monitors, swivel chair, shelves, sofa, city view |
+| `cafe` (`coffee`) | counter with pastries and espresso machine, menus, stools, tables, city view |
+
+- Extra `bg` options: `lamps` (true/false/0-1.5, to force them on or off), `view: "garden" | "city"` (outside the windows), `sun: { az, el, color, intensity }`, `bounce` (0-1.5 reflected light), `sky`.
+- Rooms are about 7 x 9 m (18 x 24 units). Keep the cast within x -3..3, z -2..3 (the back wall is at z -8; check stills for furniture in the way) and the camera at z 7..14, x -5..5, inside the room. Good start: `pos [2.5, 1.6, 10], look [0, 1, -7], fov 50`.
+- Furniture also works as a movable model in any 3D world: `{ "model": "chair", "x": 2, "z": -1, "ry": 30, "color": "#c07a4a", "size": 1 }`. Pieces: sofa, armchair, coffeetable, bookshelf, plant, floorlamp, tv, chair, stool, table, desk, officechair, bed, nightstand, wardrobe, rug, schooldesk. The front faces the camera at `ry: 0`.
+
+- Memory: rooms render with one worker by default (about 3.5 GB of RAM at 1080p). The renderer stops itself if the computer is almost out of memory. Do not raise `--workers` for rooms on a 6 GB graphics card.
+
+### Limits
+
+- Farm and space still use the 2.5D sets. Other vehicles and animals have no 3D model: model them in `engine/vehicles.js`/`world3d.js` (`makeModel`) or use 2D props.
+
+## 6b. Light and look
+
+Cartoon style only. The 3D world is rendered off-screen and finished by a "camera" pass: soft glow (bloom) on the brightest things, a sun glow, warm/cool colour temperature, contrast and saturation, split toning (tinted shadows and highlights), vignette and fine grain. Captions and screen titles are drawn after it, so they keep their exact colours.
+
+- `"light"` (top level, or per scene) picks a preset. On outdoor sets it also changes the sky gradient, the haze colour and the cast shadows (direction, length, darkness); interiors and space keep their own backdrop and get a softened grade.
+
+| preset | looks like | use for |
+|---|---|---|
+| `day` (default; `noon`) | clean, slightly punchier colour | most scenes |
+| `morning` | pale warm sky, soft long shadows | openings, calm moments |
+| `gold` (`sunset`) | orange-pink sky, sun glow, long shadows, warm faces | endings, nostalgia, "make it sunset" |
+| `blue` (`dusk`) | violet sky, cool, glowing whites | mystery, transitions to night |
+| `night` | dark blue, low exposure, faint shadows | night scenes, suspense |
+| `overcast` (`cloudy`) | grey sky, flat light, no glow | sad or neutral beats |
+
+- Fine-tune any part with an object; unspecified values come from the preset:
+  `{ "preset": "gold", "grade": { "exposure": 1, "temp": [1.08, 0.97, 0.84], "contrast": 1.08, "saturation": 1.1, "shadows": ["#5a3f8a", 0.35], "highlights": ["#ffc98a", 0.4], "vignette": 0.3, "grain": 0.018 }, "bloom": { "strength": 0.28, "threshold": 0.93 }, "sun": { "color": "#ffb35c", "at": [0.82, 0.74], "strength": 0.3, "size": 0.4 }, "shadow": { "yaw": -1.2, "opacity": 0.3, "length": 1.9 } }`
+  (`temp` multiplies R, G, B; `sun.at` is a screen position 0–1, x right, y up, and follows a visible `sun` prop automatically; `"sun": false` removes it.)
+- A light change is a good scene beat: the same place at `day` then `gold` sells "time passed" without a new set.
+- `"look": false` (top level) turns the pass off and renders exactly like earlier versions.
 
 ## 7. Captions and audio
 

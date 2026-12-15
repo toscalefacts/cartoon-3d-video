@@ -102,9 +102,10 @@ function serve(projectDir, specJson) {
     let file;
     if (url === '/spec.json') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(specJson); }
     if (url.startsWith('/three/')) file = path.join(threeDir, url.slice(7));
+    else if (url.startsWith('/three-addons/')) file = path.join(threeDir, '..', 'examples', 'jsm', url.slice(14));
     else if (url.startsWith('/project/')) file = path.join(projectDir, url.slice(9));
     else file = path.join(HERE, 'engine', url === '/' ? 'index.html' : url.slice(1));
-    const base = url.startsWith('/three/') ? threeDir : url.startsWith('/project/') ? projectDir : path.join(HERE, 'engine');
+    const base = url.startsWith('/three/') ? threeDir : url.startsWith('/three-addons/') ? path.join(threeDir, '..', 'examples', 'jsm') : url.startsWith('/project/') ? projectDir : path.join(HERE, 'engine');
     if (!path.resolve(file).startsWith(path.resolve(base)) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);
@@ -152,7 +153,9 @@ async function main() {
   try { const p0 = await openPage(cdp, url); const ok = await p0.ev('window.__webgl'); if (!ok) throw new Error('no webgl'); if (/swiftshader|llvmpipe|software/i.test(ok)) { gpu = false; console.log('No GPU here: software WebGL (slower; --scale 0.667 helps).'); } }
   catch (e) { if (!gpu) throw e; cdp.close(); gpu = false; console.log('GPU WebGL unavailable here: using software rendering (slower).'); cdp = await launchBrowser({ gpu }); }
   const extra = [];
-  const q = parseFloat(o.quality || 0.92);
+  // safety net: stop cleanly before this computer runs out of memory
+  let low = 0; const guard = setInterval(() => { low = os.freemem() < 700 * 1048576 ? low + 1 : 0; if (low >= 3) { console.error('\nERROR: stopped, the computer is almost out of memory. Close other programs or use --workers 1 / --scale 0.67.'); cdp.close(); extra.forEach((x) => x.close()); setTimeout(() => process.exit(1), 800); } }, 1500); guard.unref();
+  const q = parseFloat(o.quality || 0.96);
   try {
     if (o.stills) {
       const times = o.stills === 'auto' || o.stills === true
@@ -187,7 +190,9 @@ async function main() {
       fs.mkdirSync(partsDir, { recursive: true });
       partOut = path.join(partsDir, `part_${String(i).padStart(3, '0')}of${String(n).padStart(3, '0')}.mp4`);
     }
-    const defW = gpu ? Math.min(3, Math.floor(os.cpus().length / 4)) : Math.min(4, Math.floor(os.cpus().length / 2));
+    // furnished rooms need about 2 GB of video memory per worker: one at a time is faster than a full card
+    const rooms = (spec.scenes || []).some((c) => /^(living|livingroom|bedroom|kitchen|classroom|school|office|cafe|coffee)$/.test(c.bg?.world || ''));
+    const defW = gpu ? Math.min(rooms ? 1 : 3, Math.floor(os.cpus().length / 4)) : Math.min(4, Math.floor(os.cpus().length / 2));
     const workers = Math.max(1, Math.min(parseInt(o.workers || Math.max(1, defW), 10), Math.ceil((f1 - f0) / 30)));
     console.log(`rendering ${f1 - f0} frames at ${spec.width}x${spec.height}${spec.outWidth !== spec.width ? ` (upscaled to ${spec.outWidth}x${spec.outHeight})` : ''}, ${workers} worker(s), ${gpu ? 'GPU' : 'software'} WebGL`);
     const per = Math.ceil((f1 - f0) / workers);
@@ -202,7 +207,7 @@ async function main() {
       const seg = path.join(segDir, `seg_${String(w).padStart(2, '0')}.mp4`);
       const up = spec.outWidth !== spec.width ? ['-vf', `scale=${spec.outWidth}:${spec.outHeight}:flags=lanczos`] : [];
       const ffp = spawn(ffmpegPath(), ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', ...up,
-        '-c:v', 'libx264', '-preset', o.draft ? 'veryfast' : 'medium', '-crf', o.draft ? '24' : '18', '-pix_fmt', 'yuv420p', '-r', String(FPS), seg], { stdio: ['pipe', 'inherit', 'inherit'] });
+        '-c:v', 'libx264', '-preset', o.draft ? 'veryfast' : 'medium', '-crf', o.draft ? '24' : '16', '-pix_fmt', 'yuv420p', '-r', String(FPS), seg], { stdio: ['pipe', 'inherit', 'inherit'] });
       const fin = new Promise((r, j) => ffp.on('exit', (c) => (c === 0 ? r() : j(new Error('ffmpeg segment failed ' + c)))));
       for (let f = a; f < b; f++) {
         const buf = await page.frame(f, q);

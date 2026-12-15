@@ -190,14 +190,17 @@ const SFX = {
   sparkle: '(sin(2*PI*2093*t)*exp(-14*t)+sin(2*PI*2637*(t-0.07))*exp(-14*max(0\\,t-0.07))*gte(t\\,0.07)+sin(2*PI*3136*(t-0.14))*exp(-14*max(0\\,t-0.14))*gte(t\\,0.14))*0.35',
   tick:    'sin(2*PI*2200*t)*exp(-80*t)*0.6',
   cash:    '(sin(2*PI*1568*t)+sin(2*PI*2093*t))*exp(-7*t)*0.35+(random(0)*2-1)*exp(-60*t)*0.4',
+  horn:    '(sin(2*PI*415*t)+0.6*sin(2*PI*830*t)+sin(2*PI*523*t)+0.6*sin(2*PI*1046*t))*0.3*min(1\\,t*40)',
+  screech: '(sin(2*PI*(2300+120*sin(2*PI*31*t))*t)*0.5+(random(0)*2-1)*0.35)*min(1\\,t*20)*exp(-1.6*t)',
+  zoom:    '(sin(2*PI*(150-55*t)*t)+0.5*sin(2*PI*(300-110*t)*t)+0.3*(random(0)*2-1))*exp(-pow((t-0.45)/0.22\\,2))*0.9',
 };
-const SFX_DUR = { whoosh: 0.45, rise: 0.6, ding: 1.2, sparkle: 0.8, boing: 0.9, cash: 1, thud: 0.6 };
+const SFX_DUR = { horn: 0.75, screech: 0.9, zoom: 1.0, whoosh: 0.45, rise: 0.6, ding: 1.2, sparkle: 0.8, boing: 0.9, cash: 1, thud: 0.6 };
 export const SFX_NAMES = Object.keys(SFX);
 function sfxFile(name, dir) {
   const f = path.join(dir, `${name}.wav`);
   if (fs.existsSync(f)) return f;
   if (!SFX[name]) throw new Error(`unknown sfx "${name}". Available: ${SFX_NAMES.join(', ')}`);
-  const extra = name === 'whoosh' ? ',bandpass=f=1200:w=900' : '';
+  const extra = { whoosh: ',bandpass=f=1200:w=900', horn: ',acrusher=bits=6:mix=0.25,lowpass=f=3000', screech: ',highpass=f=900', zoom: ',lowpass=f=1800' }[name] || '';
   ff(['-f', 'lavfi', '-i', `aevalsrc=${SFX[name]}:s=${SR}:d=${SFX_DUR[name] || 0.4}`, '-af', `afade=t=out:st=${(SFX_DUR[name] || 0.4) - 0.05}:d=0.05${extra}`, '-ac', '1', f]);
   return f;
 }

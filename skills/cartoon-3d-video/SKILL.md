@@ -1,6 +1,6 @@
 ---
 name: cartoon-3d-video
-description: Create animated cartoon videos (MP4) with original bold-outline cartoon characters (big round heads, simple bodies, thin limbs, cel shading) living in 2.5D/3D environments (textured ground in real perspective, gradient sky, depth fog, cast shadows, camera moves) plus voiceover, lip-sync, animated captions, titles, music and sound effects. Handles vertical Shorts/Reels/TikToks (15–60 s), horizontal shorts and long-form YouTube videos (3–15 min). Also has an alternative flat ink-on-paper look. Use this skill whenever the user wants an animated video, cartoon short, explainer, story video, history/curiosity/science video, faceless-channel video, animated characters or a "video con muñecos/dibujos animados", even if they only give a topic or attach a voiceover.
+description: Create animated cartoon videos (MP4) with original bold-outline cartoon characters (big round heads, simple bodies, thin limbs, cel shading) living in realistic, illustrated 3D worlds (town, countryside, forest, mountains, road, beach, desert, snow, furnished rooms, detailed cars, real light and shadows) or simpler 2.5D sets plus voiceover, lip-sync, animated captions, titles, music and sound effects. Handles vertical Shorts/Reels/TikToks (15–60 s), horizontal shorts and long-form YouTube videos (3–15 min). Also has an alternative flat ink-on-paper look. Use this skill whenever the user wants an animated video, cartoon short, explainer, story video, history/curiosity/science video, faceless-channel video, animated characters or a "video con muñecos/dibujos animados", even if they only give a topic or attach a voiceover.
 ---
 
 # Cartoon 3D video
@@ -15,7 +15,9 @@ Talk to the user in their language. Text inside the video (captions, titles, sig
 - **Style `ink`**: wobbly hand-inked lines with "boil", hatching, paper grain. Only if the user asks for a hand-drawn or paper look.
 - 16 original characters (incl. an astronaut) with 16 poses, 7 expressions, walking/running, blinking, eye darts, mouth flaps synced to the voice, a sway while speaking and squash-and-stretch "takes" when expressions change.
 - ~55 props (incl. Great Wall, watch tower, Earth by day/night, space station) and 16 environments (outback, desert, park, forest, farm, city, beach, snow, mountains, night, office, room, classroom, studio, greatwall, space).
+- **9 real 3D worlds** (town, countryside, forest, autumn, mountains with lake, road, beach, desert, snow) with realistic light, vegetation, water and detailed cars, finished like an illustration while the cast stays 2D. **Use them by default for outdoor scenes** (spec §6a: `"bg": { "world": "forest" }` + free camera); **6 furnished 3D rooms** (living, bedroom, kitchen, classroom, office, cafe) with window light by day and lamps at night. Use the 2.5D sets only for what has no 3D version (farm, space, other rooms).
 - Camera: dolly/zoom, pan, orbit (yaw), pitch, roll, shake, zoom *punches* on beats and a subtle handheld drift, all keyframed, with real parallax.
+- Light and camera finish: six light presets (`day`, `morning`, `gold` sunset, `blue` dusk, `night`, `overcast`) that change the sky, haze and cast shadows, plus a post pass with glow, sun glow, colour grade, split toning, vignette and grain. Set `"light"` at the top level or per scene (spec §6b).
 - Titles that bounce in, breathe and pop out on their own; words that pop in one by one; captions that pop per chunk with the spoken word highlighted and enlarged; transitions (cut, fade, slide, iris, wipe).
 
 Read `references/spec.md` before writing a spec. Audio options are in `references/audio.md`.
@@ -34,7 +36,7 @@ Differences to keep in mind:
 
 | | User's computer | Cloud sandbox (Claude.ai) |
 |---|---|---|
-| Speed | 4–8 frames/s with a GPU | software rendering, ~1–3 frames/s: use `--scale 0.667`, keep shorts short, render long videos in parts (below) |
+| Speed | 2.5D sets 4–20 frames/s with a GPU; 3D worlds are supersampled and slower | software rendering, ~1–3 frames/s: use `--scale 0.667`, keep shorts short, render long videos in parts (below) |
 | Voice | local TTS (Windows/macOS) or the user's file | usually no TTS: ask for the user's recording or ElevenLabs file (uploaded files are typically in `/mnt/user-data/uploads/`) |
 | Output | `<project>/out/video.mp4` | copy the final MP4 to the deliverables folder (on Claude.ai: `/mnt/user-data/outputs/`) |
 
@@ -80,6 +82,7 @@ Plan scenes before writing JSON: for every line decide where we are, who is on s
 - The speaking character gets `"talk": true` (or line windows); mouth and body follow the voice.
 - Give characters intent: `poses`/`exprs` timelines (think → surprised → cheer), walking with `move` + `"face": "auto"`, entering with `enter`.
 - Punctuate key words with `"punch": ["L2"]` (a quick zoom bump) and a sound effect at the same time.
+- Use light as mood: pick a top-level `light` that fits the story and change it per scene for an emotional turn or to show time passing (e.g. `gold` for the ending). One or two light changes per short is plenty.
 - Use depth: characters at different `z`, props in front (`z` > 0) and behind; `yaw` and `zoom` camera moves so parallax shows.
 - Titles: 2–5 words, `box: "banner"` or `"label"`, `maxWidth` ≈ 5.4 in vertical. They animate in and out by themselves; `"reveal": "words"` makes words pop one by one. Captions already carry the narration, so titles should add a number, a name or a punchline, not repeat the sentence.
 - Reuse a consistent cast and a few environments; vary camera framing instead of inventing new places every line.

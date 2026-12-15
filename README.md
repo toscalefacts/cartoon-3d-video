@@ -1,14 +1,23 @@
 # cartoon-3d-video
 
-**A skill for Claude that makes animated cartoon videos**: original characters with big round heads and thick outlines, in worlds with real 3D depth (ground in perspective, sky, fog, shadows and camera moves). It also adds voice, lip sync, animated captions, music and sound effects. You give it a topic and get back a finished MP4.
+**A skill for Claude that makes animated cartoon videos**: original characters with big round heads and thick outlines, in real 3D worlds with sunlight, shadows, vegetation, water, detailed cars and furnished rooms, finished like an illustration. It also adds voice, lip sync, animated captions, music and sound effects. You give it a topic and get back a finished MP4.
 
-![Example: Can you see the Great Wall from space?](docs/preview.gif)
+![3D worlds and rooms made with the skill](docs/preview.gif)
 
-![Stills from the example](docs/stills.jpg)
+![Stills: forest, mountains, road, street, living room, kitchen, beach and café at night](docs/stills.jpg)
 
-> Example in [`examples/gran-muralla`](examples/gran-muralla): a 32 s vertical short made with a single prompt: *«crea un short sobre la Gran Muralla China»* ("make a short about the Great Wall of China").
+> The worlds and rooms above are in [`examples/mundos-3d`](examples/mundos-3d) and [`examples/interiores-3d`](examples/interiores-3d). Narrated example in [`examples/gran-muralla`](examples/gran-muralla): a 32 s vertical short made with a single prompt: *«crea un short sobre la Gran Muralla China»* ("make a short about the Great Wall of China").
 
 *(Spanish summary at the end · Resumen en español al final)*
+
+## New in 2.0
+
+- **9 real 3D worlds**: town, countryside, forest, autumn, mountains with a lake, road, beach, desert and snow.
+- **6 furnished rooms**: living room, bedroom, kitchen, classroom, office and café. Sun through the windows by day, lamps at night.
+- **Detailed cars** (sedan, hatchback, SUV, taxi) with curved glass, an interior and working headlights, plus traffic lights.
+- **17 pieces of furniture** you can place in any 3D world.
+- **Six kinds of light**: day, morning, sunset, dusk, night and overcast.
+- **Sharper picture**: with a GPU, 3D scenes are drawn larger and scaled down.
 
 ## What it does
 
@@ -22,7 +31,8 @@ Everything is drawn in code: no image libraries, and no characters copied from e
 
 **It includes:**
 - 16 characters, 16 poses and 7 expressions.
-- 55+ objects and 16 environments (outback, desert, park, forest, farm, city, beach, snow, mountains, night, office, room, classroom, studio, Great Wall, space).
+- 9 real 3D worlds, 6 furnished 3D rooms, cars and furniture.
+- 55+ objects and 16 simpler 2.5D environments (outback, desert, park, forest, farm, city, beach, snow, mountains, night, office, room, classroom, studio, Great Wall, space).
 - Titles that bounce, captions with the spoken word highlighted, zoom "punches" on key words, and characters that move while they speak.
 - An alternative hand-drawn ink-on-paper style.
 
@@ -82,12 +92,19 @@ node audio.mjs tts --lines ../../../examples/gran-muralla/lines.json --out ../..
 node audio.mjs music --mood mystery --dur 34 --out ../../../examples/gran-muralla/audio/music.wav
 node render.mjs ../../../examples/gran-muralla/spec.json --stills auto   # review stills
 node render.mjs ../../../examples/gran-muralla/spec.json                 # final video
+
+# 3D worlds (use interiores-3d for the rooms)
+node audio.mjs music --mood upbeat --dur 25 --out ../../../examples/mundos-3d/audio/music.wav
+node render.mjs ../../../examples/mundos-3d/spec.json
 ```
 
 | Where | Speed (1080×1920, 30 fps) |
 |---|---|
-| PC with a GPU (GTX 1660) | ~8 frames/s → a 30 s short in ~2 min |
-| No GPU / cloud (software, `--scale 0.667`) | ~5 frames/s with 16 cores (fewer cores, proportionally slower) → 30 s in ~3 min |
+| PC with a GPU (GTX 1660), 3D worlds | ~7 frames/s → a 30 s short in ~2 min |
+| PC with a GPU (GTX 1660), 3D rooms | ~6 frames/s → a 30 s short in ~2.5 min |
+| No GPU / cloud (software, `--scale 0.667`), 2.5D sets | ~5 frames/s with 16 cores (fewer cores, proportionally slower) |
+
+The 3D worlds and rooms are much heavier and have not been timed without a GPU. Rendering a 3D room at 1080p takes about 3.5 GB of memory.
 
 ## How it works
 
@@ -97,7 +114,7 @@ spec.json  ──► render.mjs ──► headless Chromium + Three.js (engine/)
                                                                           └──► mix: voice + music (ducking) + sfx → MP4
 ```
 
-- `scripts/engine/`: the engine. Each layer (character, object, text) is a canvas drawn with clean outlines and cel shading, placed at its depth in a Three.js scene with a perspective ground, sky, fog and shadows.
+- `scripts/engine/`: the engine. Characters, objects and text are canvases drawn with clean outlines and cel shading, placed at their depth in a Three.js scene. `world3d.js` (town), `nature.js` (landscapes), `interior.js` (rooms and furniture) and `vehicles.js` (cars) build the 3D worlds; `look.js` adds the light and the illustrated finish.
 - `scripts/tools.mjs`: finds ffmpeg and the browser on any system and controls the browser through a pipe (CDP).
 - `scripts/setup.mjs`: checks and installs what is missing.
 
@@ -117,7 +134,7 @@ The characters and environments are original designs. Please don't use the skill
 
 ## Resumen en español
 
-**cartoon-3d-video** es una skill para Claude que crea vídeos animados de dibujos con personajes propios en mundos con profundidad 3D. Incluye guion, voz (generada, grabada por ti o hecha en ElevenLabs), sincronía de labios, subtítulos animados, música y efectos. Hace shorts verticales y vídeos largos para YouTube.
+**cartoon-3d-video** es una skill para Claude que crea vídeos animados de dibujos con personajes propios en 9 mundos 3D y 6 interiores amueblados, con luz realista, coches detallados y acabado de ilustración. Incluye guion, voz (generada, grabada por ti o hecha en ElevenLabs), sincronía de labios, subtítulos animados, música y efectos. Hace shorts verticales y vídeos largos para YouTube.
 
 - **Claude Code**: `/plugin marketplace add toscalefacts/cartoon-3d-video`, o copia `skills/cartoon-3d-video` a `~/.claude/skills/`.
 - **Claude.ai**: sube `dist/cartoon-3d-video.skill` en *Configuración → Capacidades → Skills* (con la ejecución de código activada).
